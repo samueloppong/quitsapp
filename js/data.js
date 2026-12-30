@@ -225,6 +225,55 @@ NSC.LIBRARY_PAGES = {
   },
 };
 
+NSC.FRUIT_HINTS = [
+  { kind: "good", x: 58, y: 16, lx: 80, ly: 28, label: "Banana", note: "Want chocolate? Have this" },
+  { kind: "good", x: 36, y: 40, lx: 22, ly: 54, label: "Apple", note: "Whole fruit is fine" },
+  { kind: "good", x: 28, y: 74, lx: 24, ly: 80, label: "Berries", note: "Pudding, without the sugar" },
+  { kind: "good", x: 70, y: 68, lx: 84, ly: 52, label: "Orange", note: "Eat it. Skip the juice" },
+];
+
+NSC.DONUT_HINTS = [
+  { kind: "bad", x: 36, y: 32, lx: 50, ly: 14, label: "Donut", note: "Icing is the trap" },
+];
+
+NSC.TREAT_HINTS = [
+  { kind: "bad", x: 30, y: 34, lx: 22, ly: 14, label: "Cola", note: "Liquid sugar" },
+  { kind: "bad", x: 72, y: 48, lx: 80, ly: 18, label: "Cake", note: "Added sugar, skip it" },
+  { kind: "bad", x: 30, y: 78, lx: 28, ly: 90, label: "Sweets", note: "The colourful trap" },
+];
+
+NSC.TEN_THINGS = [
+  { n: "01", title: "Cravings can be conquered", text: "The first days are loud. After about a week, the mental fight usually gets quieter." },
+  { n: "02", title: "It is easier with people", text: "A shared challenge makes it harder to sneak a biscuit and easier to celebrate a small win." },
+  { n: "03", title: "The first days can feel strange", text: "A fuzzy head, a dull ache, a hunt for biscuits you forgot you owned. Drink water and eat proper meals." },
+  { n: "04", title: "Sleep can wobble", text: "Some people sleep worse before they sleep better. Keep the bedtime, even if the night feels restless." },
+  { n: "05", title: "Want chocolate? Have fruit", text: "Whole fruit stays in. A banana, an apple, a handful of berries. Skip the juice." },
+  { n: "06", title: "Sugar hides in savoury food", text: "Ketchup, sauces, dressings and shop-bought mayo can be the hard part, not the cake." },
+  { n: "07", title: "Snack with a plan", text: "Energy can dip early on. Nuts, cheese, fruit and proper meals beat grazing on sweet things." },
+  { n: "08", title: "Turn the pack over", text: "If it ends in -ose, or sounds like a syrup, treat it as sugar. Look at sugars per 100g." },
+  { n: "09", title: "Stay strict on purpose", text: "A little sweetness can restart the debate. For 22 days, black and white is the easier path." },
+  { n: "10", title: "You do not owe anyone pudding", text: "People will notice. A peppermint tea and a quiet no is enough." },
+];
+
+NSC.TIMELINE = [
+  { when: "Days 1–3", title: "Cravings get loud", text: "Your sweet tooth will shout. Drink water, eat proper meals, and check in anyway." },
+  { when: "Days 4–7", title: "Taste starts to change", text: "Tea without sugar begins to taste like tea. Fruit starts to feel like a treat." },
+  { when: "Days 8–14", title: "Energy steadies", text: "The afternoon dip gets smaller. Sleep often improves once the sugar highs and lows settle." },
+  { when: "Days 15–22", title: "The habit loosens", text: "Saying no gets quieter. The box empties one cube at a time, and you can see it." },
+];
+
+NSC.JOURNEY = [
+  { kicker: "Start here", title: "Thinking about quitting", text: "Read the four rules. They are free, and you can send them to whoever is doing it with you.", href: "#rules", cta: "Read the rules" },
+  { kicker: "Next step", title: "Ready to start", text: "Pick a Monday, join the challenge, and take the first cube out of the box.", href: "#prices", cta: "See the prices" },
+  { kicker: "Keep going", title: "Staying sugar-free", text: "Check in every day. If you slip, log it and carry on. Nobody goes back to day one.", href: "#/login", cta: "Open your box" },
+];
+
+NSC.STORIES = [
+  { name: "Maya R.", text: "Tea without sugar finally tastes like tea. Small win, and I needed it on day 9." },
+  { name: "Tom H.", text: "Office biscuits on every desk. I walked past them, then told the group so I would not sneak back." },
+  { name: "Priya S.", text: "Packed lunch. No pudding. Feeling oddly proud, which I did not expect." },
+];
+
 NSC.DEMO_LOGS = {
   1: { status: "clean", Energy: "Low", Sleep: "Bad", Cravings: "Strong" },
   2: { status: "clean", Energy: "Low", Sleep: "Okay", Cravings: "Strong" },

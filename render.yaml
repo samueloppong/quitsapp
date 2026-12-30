@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: no-sugar-challenge
+    runtime: static
+    buildCommand: echo "No build step"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false

@@ -17,6 +17,8 @@
   let breathTimer = null;
   let breathLeft = 180;
   let menuOpen = false;
+  let hintTimer = null;
+  let hintIndex = 0;
 
   function load() {
     try {
@@ -145,18 +147,150 @@
   }
 
   function portrait() {
-    return `<div class="portrait" aria-hidden="true">
-      <svg viewBox="0 0 240 200" fill="none">
-        <circle cx="120" cy="78" r="38" fill="#8fb9a8"/>
-        <path d="M52 188c8-42 32-62 68-62s60 20 68 62" fill="#8fb9a8"/>
-        <circle cx="120" cy="74" r="34" fill="#cfe3da"/>
-        <path d="M86 70c8-22 60-22 68 0" fill="#2d8a68"/>
-      </svg>
-    </div>`;
+    return `<figure class="portrait">
+      <img src="assets/jodie.jpg" alt="Jodie Ofori, founder of the No Sugar Challenge" />
+    </figure>`;
   }
 
   function themeButton() {
     return `<button class="theme-btn" data-action="theme" aria-label="Switch colour theme">${icon("theme")}</button>`;
+  }
+
+  function hintMarkup(hints) {
+    const lines = hints
+      .map(
+        (hint, i) =>
+          `<line class="hint-line hint-line-${hint.kind}" data-line="${i}" x1="${hint.lx}" y1="${hint.ly}" x2="${hint.x}" y2="${hint.y}"></line>`
+      )
+      .join("");
+    const dots = hints
+      .map(
+        (hint, i) => `<button class="hint hint-${hint.kind}" data-hint="${i}" style="left:${hint.x}%;top:${hint.y}%" type="button" aria-label="${hint.label}. ${hint.note}">
+          <span class="hint-dot"></span>
+        </button>
+        <div class="hint-label hint-label-${hint.kind}" data-label="${i}" style="left:${hint.lx}%;top:${hint.ly}%">
+          <strong>${hint.label}</strong>
+          <em>${hint.note}</em>
+        </div>`
+      )
+      .join("");
+    return `<svg class="hint-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${dots}`;
+  }
+
+  function foodPane({ kind, src, alt, hints, kicker, title }) {
+    return `<figure class="food-pane food-pane-${kind} reveal" data-pane="${kind}">
+      <div class="food-pane-media">
+        <img src="${src}" alt="${alt}" />
+        ${hintMarkup(hints)}
+      </div>
+      <figcaption>
+        <div class="kicker ${kind === "bad" ? "bad-kicker" : "good-kicker"}">${kicker}</div>
+        <strong>${title}</strong>
+      </figcaption>
+    </figure>`;
+  }
+
+  function foodStage() {
+    return `<div class="food-stage">
+      ${foodPane({
+        kind: "good",
+        src: "assets/fruits.jpg",
+        alt: "Banana, apple, blueberries and orange",
+        hints: NSC.FRUIT_HINTS,
+        kicker: "Green hints · healthy",
+        title: "Whole fruit stays in",
+      })}
+      <div class="food-pane-stack">
+        ${foodPane({
+          kind: "bad",
+          src: "assets/donut.jpg",
+          alt: "Pink iced donut with sprinkles",
+          hints: NSC.DONUT_HINTS,
+          kicker: "Red hints · leave it",
+          title: "The donut is out",
+        })}
+        ${foodPane({
+          kind: "bad",
+          src: "assets/treats.jpg",
+          alt: "Cola, chocolate cake and sweets",
+          hints: NSC.TREAT_HINTS,
+          kicker: "Red hints · leave these",
+          title: "Cake, cola and sweets too",
+        })}
+      </div>
+      <figcaption class="hint-legend">
+        <div class="legend-good">
+          <strong>Green hints · eat these</strong>
+          <span>Apple, banana, berries, orange. Whole fruit stays in.</span>
+        </div>
+        <div class="legend-bad">
+          <strong>Red hints · leave these</strong>
+          <span>Donut, cake, cola, sweets. Added sugar is out.</span>
+        </div>
+      </figcaption>
+    </div>`;
+  }
+
+  function foodBoard() {
+    return `<div class="food-board">
+      <article class="food-card good reveal">
+        <img src="assets/fruits.jpg" alt="Apple, banana, blueberries and orange" />
+        <div>
+          <div class="kicker good-kicker">Reach for this</div>
+          <h3>Fruit is the sweet swap</h3>
+          <p>Apples, berries, bananas, oranges. Eat the fruit. Skip the juice, the smoothie shop, and anything poured from a carton.</p>
+          <ul class="hint-pills">
+            <li class="good">Apple</li>
+            <li class="good">Berries</li>
+            <li class="good">Banana</li>
+            <li class="good">Orange</li>
+          </ul>
+        </div>
+      </article>
+      <article class="food-card bad reveal">
+        <div class="treat-stack">
+          <img class="float-donut" src="assets/donut.jpg" alt="Pink iced donut with sprinkles" />
+          <img src="assets/treats.jpg" alt="Chocolate cake, fizzy drink and sweets" />
+        </div>
+        <div>
+          <div class="kicker bad-kicker">Leave this</div>
+          <h3>Donuts and the rest of the tin</h3>
+          <p>Iced donuts, cake, biscuits, sweets and fizzy drinks. If it was made sweet, it sits this challenge out.</p>
+          <ul class="hint-pills">
+            <li class="bad">Donut</li>
+            <li class="bad">Cake</li>
+            <li class="bad">Cola</li>
+            <li class="bad">Sweets</li>
+          </ul>
+        </div>
+      </article>
+    </div>`;
+  }
+
+  function liveTicker() {
+    const items = [
+      "Maya checked in · day 9",
+      "Tom walked past the office biscuits",
+      "Priya packed lunch, no pudding",
+      "Lewis logged a slip and stayed in",
+      "Aisha used Craving SOS at 9pm",
+      "40,000 people joined the last challenge",
+    ];
+    const row = items.map((item) => `<span>${item}</span>`).join("");
+    return `<div class="live-ticker" aria-hidden="true"><div class="live-track">${row}${row}</div></div>`;
+  }
+
+  function swapStrip() {
+    return `<div class="swap-strip">
+      <a class="swap-chip good" href="#/app/library/swaps">
+        <img src="assets/fruits.jpg" alt="" />
+        <span><strong>Green · fruit</strong>Apple, berries, banana</span>
+      </a>
+      <a class="swap-chip bad" href="#/app/library/eating-out">
+        <img src="assets/donut.jpg" alt="" />
+        <span><strong>Red · leave it</strong>Donut, cake, biscuits</span>
+      </a>
+    </div>`;
   }
 
   function renderLanding() {
@@ -167,9 +301,9 @@
         <div class="wrap bar">
           <a class="brand" href="#/">No Sugar Challenge</a>
           <nav class="nav desktop-only">
-            <a href="#rules">Rules</a>
-            <a href="#inside">What's inside</a>
-            <a href="#books">E-books</a>
+            <a href="#food">Food</a>
+            <a href="#know">10 things</a>
+            <a href="#journey">Journey</a>
             <a href="#prices">Prices</a>
             ${themeButton()}
             <a class="btn btn-primary" href="#/login">Log in</a>
@@ -180,25 +314,52 @@
           </div>
         </div>
         <div class="mobile-nav ${menuOpen ? "open" : ""}">
-          <a href="#rules">Rules</a>
-          <a href="#inside">What's inside</a>
-          <a href="#books">E-books</a>
+          <a href="#food">Food</a>
+          <a href="#know">10 things</a>
+          <a href="#journey">Journey</a>
           <a href="#prices">Prices</a>
           <a href="#/login">Log in</a>
         </div>
       </header>
 
       <section class="hero">
+        <div class="wrap hero-copy">
+          <div class="kicker live-kicker"><span class="live-dot"></span> Daily ritual · 22 days</div>
+          <h1>Quit sugar for 22 days, with people doing it too</h1>
+          <p class="lede">Check in every day, get help when a craving hits, and take one more cube out of the box. More than 40,000 of you joined the last one.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#prices">Join the next challenge</a>
+            <a class="text-link" href="#food">See what to eat</a>
+          </div>
+          <p class="hero-meta">Next start date: ${NSC.NEXT_START}</p>
+          <div class="hero-stats">
+            <div><strong data-count="40000">0</strong><span>people last time</span></div>
+            <div><strong data-count="22">0</strong><span>days, one box</span></div>
+            <div><strong data-count="4">0</strong><span>rules, free to read</span></div>
+          </div>
+        </div>
+        <div class="wrap hero-food">
+          ${foodStage()}
+        </div>
+      </section>
+
+      ${liveTicker()}
+
+      <section class="section" id="food">
+        <div class="wrap">
+          <div class="kicker">What to eat</div>
+          <h2>Green for fruit. Red for the donut.</h2>
+          <p class="section-lede">Whole fruit is the healthy hint. Donuts, cake, biscuits and fizzy drinks are the ones to leave.</p>
+          ${foodBoard()}
+        </div>
+      </section>
+
+      <section class="section ritual-band">
         <div class="wrap hero-grid">
           <div>
-            <div class="kicker">Daily ritual · 22 days</div>
-            <h1>Quit sugar for 22 days, with people doing it too</h1>
-            <p class="lede">Check in every day, get help when a craving hits, and take one more cube out of the box. More than 40,000 of you joined the last one.</p>
-            <div class="hero-actions">
-              <a class="btn btn-primary" href="#prices">Join the next challenge</a>
-              <a class="text-link" href="#rules">Read the rules</a>
-            </div>
-            <p class="hero-meta">Next start date: ${NSC.NEXT_START}</p>
+            <div class="kicker">Your 22-day box</div>
+            <h2>One cube out for every sugar-free day</h2>
+            <p class="section-lede">The ritual stays simple. Check in, take a cube out, and keep going even if you slip.</p>
           </div>
           <div class="hero-visual">
             <div class="ritual-card">
@@ -222,6 +383,60 @@
           <ol class="rule-list glass">
             ${NSC.RULES.map((r) => `<li><span class="n">${r.n}</span><div><h3>${r.title}</h3><p>${r.text}</p></div></li>`).join("")}
           </ol>
+        </div>
+      </section>
+
+      <section class="section" id="know">
+        <div class="wrap">
+          <div class="kicker">Before you start</div>
+          <h2>10 things worth knowing</h2>
+          <p class="section-lede">Giving up sugar is simpler with a few truths in your pocket. Fruit stays. Added sugar goes.</p>
+          <div class="know-grid">
+            ${NSC.TEN_THINGS.map(
+              (item) => `<article class="know-card reveal">
+                <span>${item.n}</span>
+                <h3>${item.title}</h3>
+                <p>${item.text}</p>
+              </article>`
+            ).join("")}
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="journey">
+        <div class="wrap">
+          <div class="kicker">Your quit journey</div>
+          <h2>Support at every stage</h2>
+          <p class="section-lede">Whether you are thinking about it, ready to start, or already in, there is a next step.</p>
+          <div class="journey-grid">
+            ${NSC.JOURNEY.map(
+              (item) => `<article class="card journey-card reveal">
+                <div class="kicker">${item.kicker}</div>
+                <h3>${item.title}</h3>
+                <p>${item.text}</p>
+                <a class="btn btn-soft" href="${item.href}">${item.cta}</a>
+              </article>`
+            ).join("")}
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="timeline">
+        <div class="wrap">
+          <div class="kicker">What happens when you quit</div>
+          <h2>The sooner you start, the sooner it changes</h2>
+          <div class="timeline">
+            ${NSC.TIMELINE.map(
+              (item, i) => `<article class="timeline-item reveal">
+                <div class="timeline-n">${String(i + 1).padStart(2, "0")}</div>
+                <div>
+                  <div class="kicker">${item.when}</div>
+                  <h3>${item.title}</h3>
+                  <p>${item.text}</p>
+                </div>
+              </article>`
+            ).join("")}
+          </div>
         </div>
       </section>
 
@@ -285,6 +500,21 @@
               <ul><li>Every challenge, all year</li><li>The full library</li><li>A monthly live with Jodie</li><li>Cancel whenever you like</li></ul>
               <a class="btn btn-ghost" href="#/join?plan=club">Join the Club</a>
             </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="stories">
+        <div class="wrap">
+          <div class="kicker">From the last challenge</div>
+          <h2>People doing it too</h2>
+          <div class="cards-3">
+            ${NSC.STORIES.map(
+              (story) => `<article class="card story-card reveal">
+                <p>${story.text}</p>
+                <strong>${story.name}</strong>
+              </article>`
+            ).join("")}
           </div>
         </div>
       </section>
@@ -439,6 +669,7 @@
             </div>
           </div>
           ${cubeGrid({ interactiveDay: state.day })}
+          ${swapStrip()}
           ${
             log
               ? `<button class="btn btn-primary btn-block" data-action="next-day">${state.day >= 22 ? "Challenge complete" : "Continue to tomorrow"}</button>`
@@ -659,10 +890,96 @@
     }
 
     renderLanding();
-    if (["#rules", "#inside", "#books", "#prices"].includes(location.hash)) {
+    watchReveal();
+    startLiving();
+    if (["#food", "#know", "#rules", "#journey", "#timeline", "#inside", "#books", "#prices", "#stories"].includes(location.hash)) {
       const id = location.hash.slice(1);
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }));
+    } else {
+      window.scrollTo(0, 0);
     }
+  }
+
+  function setActiveHint(index) {
+    const hints = [...document.querySelectorAll(".food-pane .hint")];
+    if (!hints.length) return;
+    hints.forEach((hint, i) => {
+      const on = i === index;
+      hint.classList.toggle("active", on);
+      const pane = hint.closest(".food-pane");
+      pane?.querySelector(`[data-label="${hint.dataset.hint}"]`)?.classList.toggle("active", on);
+      pane?.querySelector(`[data-line="${hint.dataset.hint}"]`)?.classList.toggle("active", on);
+    });
+  }
+
+  function startLiving() {
+    clearInterval(hintTimer);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hints = [...document.querySelectorAll(".food-pane .hint")];
+    if (hints.length) {
+      hintIndex = 0;
+      setActiveHint(0);
+      if (!reduce) {
+        hintTimer = setInterval(() => {
+          hintIndex = (hintIndex + 1) % hints.length;
+          setActiveHint(hintIndex);
+        }, 2200);
+      } else {
+        hints.forEach((_, i) => {
+          document.querySelectorAll(".food-pane .hint")[i]?.classList.add("active");
+        });
+        document.querySelectorAll(".hint-label, .hint-line").forEach((el) => el.classList.add("active"));
+      }
+    }
+
+    const stage = document.querySelector(".food-stage");
+    stage?.addEventListener("pointerenter", () => clearInterval(hintTimer));
+    stage?.addEventListener("pointerleave", () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const liveHints = [...document.querySelectorAll(".food-pane .hint")];
+      if (!liveHints.length) return;
+      hintTimer = setInterval(() => {
+        hintIndex = (hintIndex + 1) % liveHints.length;
+        setActiveHint(hintIndex);
+      }, 2200);
+    });
+
+    document.querySelectorAll("[data-count]").forEach((el) => {
+      const target = Number(el.dataset.count);
+      if (reduce) {
+        el.textContent = target.toLocaleString("en-GB");
+        return;
+      }
+      const start = performance.now();
+      const tick = (now) => {
+        const p = Math.min((now - start) / 1100, 1);
+        const value = Math.round(target * (1 - Math.pow(1 - p, 3)));
+        el.textContent = value.toLocaleString("en-GB");
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function watchReveal() {
+    const items = document.querySelectorAll(".reveal");
+    if (!items.length) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      items.forEach((el) => el.classList.add("in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("in");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.16 }
+    );
+    items.forEach((el) => io.observe(el));
   }
 
   function startDemo() {
@@ -752,6 +1069,13 @@
     }
     if (t.dataset.action === "print") return window.print();
     if (t.dataset.action === "watch") return toast("Replay player coming next.");
+    if (t.classList.contains("hint")) {
+      const hints = [...document.querySelectorAll(".food-pane .hint")];
+      hintIndex = hints.indexOf(t);
+      setActiveHint(hintIndex);
+      clearInterval(hintTimer);
+      return;
+    }
   });
 
   document.addEventListener("submit", (e) => {
