@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>No Sugar Challenge — Minimalist App UI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-studio: #eef2f1;
+      --app-bg: #fafbfa;
+      --accent-sage: #2d8a68;
+      --accent-mint: #10b981;
+      --accent-soft: #e6f4ee;
+      --text-main: #18221e;
+      --text-muted: #6e7f77;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.08), transparent 42%),
+        radial-gradient(circle at 82% 80%, rgba(45, 138, 104, 0.09), transparent 45%),
+        var(--bg-studio);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    /* Smartphone Mockup Frame */
+    .phone-frame {
+      width: 100%;
+      max-width: 392px;
+      height: 820px;
+      max-height: 92vh;
+      background: #141817;
+      border-radius: 50px;
+      padding: 12px;
+      box-shadow:
+        0 38px 80px -20px rgba(20, 38, 30, 0.28),
+        0 14px 30px -10px rgba(20, 38, 30, 0.14),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-screen {
+      background: linear-gradient(180deg, #fcfdfc 0%, #f4f7f5 100%);
+      border-radius: 38px;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.6s ease;
+    }
+
+    .phone-screen.checked-in {
+      background: linear-gradient(180deg, #f4fbf7 0%, #e7f6ee 100%);
+    }
+
+    /* Dynamic Island */
+    .dynamic-island {
+      width: 112px;
+      height: 28px;
+      background: #141817;
+      border-radius: 999px;
+      margin: 10px auto 0;
+      position: relative;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    /* Frosted Glass Surface */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 30px -12px rgba(24, 34, 30, 0.08);
+    }
+
+    /* 3D Sugar Cube Scene */
+    .cube-stage {
+      perspective: 900px;
+      width: 160px;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .cube-float {
+      width: 96px;
+      height: 96px;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: floatCube 5.5s ease-in-out infinite;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    }
+
+    .cube-float.dissolving {
+      animation: dissolveCube 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .cube-face {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background:
+        radial-gradient(circle at 22% 22%, rgba(255, 255, 255, 0.98), transparent 45%),
+        radial-gradient(circle at 75% 70%, rgba(210, 228, 220, 0.55), transparent 55%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.5) 0px,
+          rgba(255, 255, 255, 0.5) 2px,
+          rgba(232, 240, 236, 0.25) 2px,
+          rgba(232, 240, 236, 0.25) 6px
+        ),
+        linear-gradient(145deg, #ffffff 0%, #eff4f2 55%, #e1ebe6 100%);
+      box-shadow:
+        inset 0 0 18px rgba(255, 255, 255, 0.95),
+        inset 0 -8px 16px rgba(132, 165, 151, 0.16),
+        0 2px 10px rgba(34, 62, 50, 0.05);
+      backface-visibility: visible;
+    }
+
+    /* Individual crystalline grain dots inside each face */
+    .cube-face::after {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border-radius: 10px;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.95) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(182, 204, 194, 0.45) 1.2px, transparent 1.2px);
+      background-size: 14px 14px;
+      background-position: 0 0, 7px 7px;
+      opacity: 0.7;
+    }
+
+    .face-front  { transform: translateZ(48px); }
+    .face-back   { transform: rotateY(180deg) translateZ(48px); }
+    .face-right  { transform: rotateY(90deg) translateZ(48px); }
+    .face-left   { transform: rotateY(-90deg) translateZ(48px); }
+    .face-top    { transform: rotateX(90deg) translateZ(48px); filter: brightness(1.06); }
+    .face-bottom { transform: rotateX(-90deg) translateZ(48px); filter: brightness(0.94); }
+
+    .cube-shadow {
+      position: absolute;
+      bottom: 8px;
+      width: 90px;
+      height: 18px;
+      background: radial-gradient(ellipse at center, rgba(35, 72, 56, 0.16) 0%, transparent 72%);
+      border-radius: 50%;
+      animation: shadowPulse 5.5s ease-in-out infinite;
+    }
+
+    @keyframes floatCube {
+      0%, 100% {
+        transform: translateY(0px) rotateX(-22deg) rotateY(32deg);
+      }
+      50% {
+        transform: translateY(-10px) rotateX(-16deg) rotateY(42deg);
+      }
+    }
+
+    @keyframes shadowPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(0.84); opacity: 0.52; }
+    }
+
+    @keyframes dissolveCube {
+      0% {
+        transform: scale(1) rotateX(-22deg) rotateY(32deg);
+        opacity: 1;
+        filter: blur(0px);
+      }
+      45% {
+        transform: scale(1.12) rotateX(-10deg) rotateY(120deg);
+        opacity: 0.85;
+        filter: blur(1px);
+      }
+      100% {
+        transform: scale(0.42) rotateX(15deg) rotateY(220deg);
+        opacity: 0.16;
+        filter: blur(4px);
+      }
+    }
+
+    /* Sparkle Particles */
+    .sparkle {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #ffffff 0%, #34d399 65%, transparent 100%);
+      pointer-events: none;
+      animation: burst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes burst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+
+    /* Breathing Circle in Craving Modal */
+    .breath-circle {
+      animation: breathe 8s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(0.86); opacity: 0.72; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+
+    /* Tactile Primary Button */
+    .btn-primary {
+      background: linear-gradient(135deg, #2d8a68 0%, #10b981 100%);
+      box-shadow: 0 14px 28px -8px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 18px 34px -8px rgba(16, 185, 129, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Mobile Full-Viewport Adaptation */
+    @media (max-width: 480px) {
+      body {
+        padding: 0;
+        background: #fafbfa;
+      }
+      .phone-frame {
+        max-width: 100%;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+        background: transparent;
+      }
+      .phone-screen {
+        border-radius: 0;
+      }
+      .dynamic-island {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sleek Smartphone Mockup Container -->
+  <div class="phone-frame">
+    <div id="appScreen" class="phone-screen">
+
+      <!-- iOS Dynamic Island (hidden on actual mobile viewports) -->
+      <div class="dynamic-island"></div>
+
+      <!-- Header -->
+      <header class="px-6 pt-5 pb-2 flex items-center justify-between z-10">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6e7f77]">Daily Ritual</p>
+          <h1 class="font-display text-[20px] font-bold tracking-tight text-[#18221e]">No Sugar Challenge</h1>
+        </div>
+        <div id="streakBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e6f4ee] border border-[#cdeadd] text-[#226e52] text-[13px] font-semibold shadow-sm transition-all duration-300">
+          <span class="w-2 h-2 rounded-full bg-[#10b981] animate-pulse"></span>
+          <span id="streakBadgeText">Day 12</span>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 flex flex-col items-center justify-between px-6 pt-2 pb-6">
+
+        <!-- Centerpiece: Progress Ring + 3D Sugar Cube -->
+        <section class="flex-1 flex flex-col items-center justify-center w-full relative">
+          <div class="relative w-[268px] h-[268px] flex items-center justify-center">
+            <!-- Circular 24-Hour Progress Ring (SVG) -->
+            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 268 268" aria-label="24-hour daily timer progress">
+              <defs>
+                <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#34d399" />
+                  <stop offset="100%" stop-color="#2d8a68" />
+                </linearGradient>
+              </defs>
+              <!-- Track -->
+              <circle
+                cx="134" cy="134" r="118"
+                fill="none"
+                stroke="#e3ebe7"
+                stroke-width="8"
+              />
+              <!-- Active Progress -->
+              <circle
+                id="progressRing"
+                cx="134" cy="134" r="118"
+                fill="none"
+                stroke="url(#ringGradient)"
+                stroke-width="8"
+                stroke-linecap="round"
+                stroke-dasharray="741.4"
+                stroke-dashoffset="195"
+                style="transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);"
+              />
+            </svg>
+
+            <!-- Soft Glow Behind Cube -->
+            <div class="absolute w-36 h-36 rounded-full bg-[#10b981]/10 blur-2xl pointer-events-none"></div>
+
+            <!-- Interactive 3D Sugar Cube -->
+            <div id="cubeStage" class="cube-stage" title="Tap the sugar cube">
+              <div id="sugarCube" class="cube-float">
+                <div class="cube-face face-front"></div>
+                <div class="cube-face face-back"></div>
+                <div class="cube-face face-right"></div>
+                <div class="cube-face face-left"></div>
+                <div class="cube-face face-top"></div>
+                <div class="cube-face face-bottom"></div>
+              </div>
+              <div class="cube-shadow"></div>
+            </div>
+          </div>
+
+          <!-- Daily Timer Caption -->
+          <div class="text-center mt-2">
+            <p id="timerLabel" class="font-display text-[26px] font-bold tracking-tight text-[#18221e] tabular-nums">17:42:08</p>
+            <p id="statusSubtitle" class="text-[13px] font-medium text-[#6e7f77] mt-0.5">Sugar-free today · Keep it simple</p>
+          </div>
+        </section>
+
+        <!-- Primary Action & Quick Help -->
+        <section class="w-full space-y-3 mb-4">
+          <button
+            id="checkInBtn"
+            onclick="handleCheckIn()"
+            class="btn-primary w-full py-4 rounded-2xl text-white font-display font-semibold text-[16px] tracking-tight flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg id="checkIcon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="checkInBtnText">Stay Clean Today</span>
+          </button>
+
+          <div class="flex items-center justify-center gap-5 pt-0.5">
+            <button
+              onclick="openCravingModal()"
+              class="text-[13px] font-semibold text-[#2d8a68] hover:text-[#1d6349] transition-colors flex items-center gap-1.5 cursor-pointer py-1 px-2"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Craving?
+            </button>
+            <span class="w-1 h-1 rounded-full bg-[#c9d6cf]"></span>
+            <button
+              onclick="handleReset()"
+              class="text-[13px] font-medium text-[#7b8c84] hover:text-[#45544d] transition-colors cursor-pointer py-1 px-2"
+            >
+              Reset
+            </button>
+          </div>
+        </section>
+
+        <!-- Minimalist Bottom Stats Strip -->
+        <section class="w-full glass-card rounded-3xl px-4 py-4 grid grid-cols-3 divide-x divide-[#e4ece8]">
+          <div class="text-center px-1">
+            <p id="statAvoided" class="font-display text-[17px] font-bold text-[#18221e] tabular-nums">480g</p>
+            <p id="statCubes" class="text-[11px] font-medium text-[#6e7f77] mt-0.5">120 cubes</p>
+          </div>
+          <div class="text-center px-1">
+            <p id="statStreak" class="font-display text-[17px] font-bold text-[#2d8a68] tabular-nums">12 Days</p>
+            <p class="text-[11px] font-medium text-[#6e7f77] mt-0.5">Streak</p>
+          </div>
+          <div class="text-center px-1">
+            <p id="statCalories" class="font-display text-[17px] font-bold text-[#18221e] tabular-nums">1,920</p>
+            <p class="text-[11px] font-medium text-[#6e7f77] mt-0.5">kcal saved</p>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Subtle Toast Notification -->
+      <div
+        id="toast"
+        class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 -translate-y-4 opacity-0 transition-all duration-300 z-40 px-4 py-2 rounded-full bg-[#18221e] text-white text-[12px] font-medium shadow-lg whitespace-nowrap"
+      >
+        Day logged! Cube dissolved ✨
+      </div>
+
+      <!-- Craving Relief Modal (3-Minute Timer) -->
+      <div
+        id="cravingModal"
+        class="hidden absolute inset-0 z-50 bg-[#18221e]/30 backdrop-blur-sm flex items-end justify-center p-4"
+      >
+        <div class="w-full bg-white rounded-[32px] p-6 shadow-2xl border border-[#e6eee9] text-center">
+          <div class="w-10 h-1 bg-[#dce5e0] rounded-full mx-auto mb-4"></div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2d8a68]">Craving Relief</p>
+          <h2 class="font-display text-[20px] font-bold text-[#18221e] mt-1">Beat a Craving in 3 min</h2>
+          <p class="text-[13px] text-[#6e7f77] mt-1">Breathe slowly. Most sugar cravings fade in 180 seconds.</p>
+
+          <!-- Breathing Visual + Countdown -->
+          <div class="relative w-36 h-36 mx-auto my-6 flex items-center justify-center">
+            <div class="breath-circle absolute inset-0 rounded-full bg-[#e6f4ee] border border-[#cdeadd]"></div>
+            <span id="cravingTimerText" class="relative z-10 font-display text-[32px] font-bold text-[#226e52] tabular-nums">03:00</span>
+          </div>
+
+          <div class="flex gap-2.5">
+            <button
+              id="cravingToggleBtn"
+              onclick="toggleCravingTimer()"
+              class="btn-primary flex-1 py-3.5 rounded-2xl text-white font-semibold text-[14px] cursor-pointer"
+            >
+              Pause Timer
+            </button>
+            <button
+              onclick="closeCravingModal()"
+              class="px-5 py-3.5 rounded-2xl bg-[#f1f5f3] text-[#45544d] font-semibold text-[14px] hover:bg-[#e5ece8] transition-colors cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // --- App State ---
+    let state = {
+      streak: 12,
+      gramsPerDay: 40,       // ~10 cubes per day
+      cubesPerDay: 10,
+      caloriesPerGram: 4,    // 4 kcal per gram of sugar
+      checkedInToday: false,
+      secondsToday: 17 * 3600 + 42 * 60 + 8
+    };
+
+    const RING_CIRCUMFERENCE = 741.4; // 2 * π * 118
+    let cravingSeconds = 180;
+    let cravingInterval = null;
+    let cravingRunning = false;
+
+    // --- DOM References ---
+    const appScreen = document.getElementById('appScreen');
+    const streakBadgeText = document.getElementById('streakBadgeText');
+    const progressRing = document.getElementById('progressRing');
+    const timerLabel = document.getElementById('timerLabel');
+    const statusSubtitle = document.getElementById('statusSubtitle');
+    const sugarCube = document.getElementById('sugarCube');
+    const cubeStage = document.getElementById('cubeStage');
+    const checkInBtn = document.getElementById('checkInBtn');
+    const checkInBtnText = document.getElementById('checkInBtnText');
+    const statAvoided = document.getElementById('statAvoided');
+    const statCubes = document.getElementById('statCubes');
+    const statStreak = document.getElementById('statStreak');
+    const statCalories = document.getElementById('statCalories');
+    const toast = document.getElementById('toast');
+    const cravingModal = document.getElementById('cravingModal');
+    const cravingTimerText = document.getElementById('cravingTimerText');
+    const cravingToggleBtn = document.getElementById('cravingToggleBtn');
+
+    // --- Render UI ---
+    function renderStats() {
+      const totalGrams = state.streak * state.gramsPerDay;
+      const totalCubes = state.streak * state.cubesPerDay;
+      const totalCalories = totalGrams * state.caloriesPerGram;
+
+      streakBadgeText.textContent = `Day ${state.streak}`;
+      statAvoided.textContent = `${totalGrams.toLocaleString()}g`;
+      statCubes.textContent = `${totalCubes.toLocaleString()} cubes`;
+      statStreak.textContent = `${state.streak} ${state.streak === 1 ? 'Day' : 'Days'}`;
+      statCalories.textContent = totalCalories.toLocaleString();
+
+      updateRingProgress();
+    }
+
+    function updateRingProgress() {
+      const progress = Math.min(state.secondsToday / 86400, 1);
+      const offset = RING_CIRCUMFERENCE * (1 - progress);
+      progressRing.style.strokeDashoffset = offset.toFixed(1);
+    }
+
+    function formatTime(totalSec) {
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    // --- Live 24h Timer Tick ---
+    setInterval(() => {
+      state.secondsToday = (state.secondsToday + 1) % 86400;
+      timerLabel.textContent = formatTime(state.secondsToday);
+      if (state.secondsToday % 10 === 0) {
+        updateRingProgress();
+      }
+    }, 1000);
+
+    // --- Sparkle Particle Burst ---
+    function spawnSparkles(count = 16) {
+      for (let i = 0; i < count; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'sparkle';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.35);
+        const distance = 45 + Math.random() * 55;
+        dot.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+        dot.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+        dot.style.left = '50%';
+        dot.style.top = '50%';
+        cubeStage.appendChild(dot);
+        setTimeout(() => dot.remove(), 950);
+      }
+    }
+
+    // --- Toast Helper ---
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // --- Primary Check-in Action ---
+    function handleCheckIn() {
+      // Trigger cube dissolve + sparkle burst
+      sugarCube.classList.remove('dissolving');
+      void sugarCube.offsetWidth; // Reflow to restart animation
+      sugarCube.classList.add('dissolving');
+      spawnSparkles(18);
+
+      // Update state
+      state.streak += 1;
+      state.checkedInToday = true;
+      appScreen.classList.add('checked-in');
+
+      checkInBtnText.textContent = 'Checked In Today';
+      statusSubtitle.textContent = 'Well done · Another sugar-free day';
+      renderStats();
+      showToast(`Day ${state.streak} logged! Cube dissolved ✨`);
+
+      // Smoothly bring the cube back softly after the dissolve
+      setTimeout(() => {
+        sugarCube.classList.remove('dissolving');
+      }, 1150);
+    }
+
+    // Subtle tap interaction on the cube itself
+    cubeStage.addEventListener('click', () => {
+      spawnSparkles(8);
+    });
+
+    // --- Reset Action ---
+    function handleReset() {
+      state.streak = 0;
+      state.secondsToday = 0;
+      state.checkedInToday = false;
+      appScreen.classList.remove('checked-in');
+      checkInBtnText.textContent = 'Stay Clean Today';
+      statusSubtitle.textContent = 'Fresh start · You got this';
+      timerLabel.textContent = '00:00:00';
+      renderStats();
+      showToast('Challenge reset to Day 0');
+    }
+
+    // --- Craving Modal Controls ---
+    function updateCravingDisplay() {
+      const m = String(Math.floor(cravingSeconds / 60)).padStart(2, '0');
+      const s = String(cravingSeconds % 60).padStart(2, '0');
+      cravingTimerText.textContent = `${m}:${s}`;
+    }
+
+    function openCravingModal() {
+      cravingModal.classList.remove('hidden');
+      cravingSeconds = 180;
+      updateCravingDisplay();
+      startCravingInterval();
+    }
+
+    function startCravingInterval() {
+      clearInterval(cravingInterval);
+      cravingRunning = true;
+      cravingToggleBtn.textContent = 'Pause Timer';
+      cravingInterval = setInterval(() => {
+        if (cravingSeconds > 0) {
+          cravingSeconds--;
+          updateCravingDisplay();
+        } else {
+          clearInterval(cravingInterval);
+          cravingRunning = false;
+          cravingToggleBtn.textContent = 'Restart';
+          showToast('Craving defeated! Nice work');
+        }
+      }, 1000);
+    }
+
+    function toggleCravingTimer() {
+      if (cravingRunning) {
+        clearInterval(cravingInterval);
+        cravingRunning = false;
+        cravingToggleBtn.textContent = 'Resume Timer';
+      } else {
+        if (cravingSeconds === 0) cravingSeconds = 180;
+        startCravingInterval();
+      }
+    }
+
+    function closeCravingModal() {
+      clearInterval(cravingInterval);
+      cravingRunning = false;
+      cravingModal.classList.add('hidden');
+    }
+
+    // Initial render
+    renderStats();
+  </script>
+</body>
+</html>
