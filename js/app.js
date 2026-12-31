@@ -4,12 +4,22 @@
   const toastEl = $("#toast");
   const sheetRoot = $("#sheet-root");
 
+  const DAYS = NSC.DAYS || 28;
+  const SITE = NSC.SITE_NAME || "Jodie's No Sugar Challenge";
+
   const defaultState = () => ({
     user: null,
     day: 1,
     logs: {},
     posts: {},
     starterEmail: "",
+  });
+
+  const defaultLedger = () => ({
+    waitlist: [],
+    members: [],
+    payments: [],
+    starters: [],
   });
 
   let state = load();
@@ -30,6 +40,95 @@
 
   function save() {
     localStorage.setItem(NSC.STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function loadLedger() {
+    try {
+      return { ...defaultLedger(), ...JSON.parse(localStorage.getItem(NSC.LEDGER_KEY) || "{}") };
+    } catch {
+      return defaultLedger();
+    }
+  }
+
+  function saveLedger(ledger) {
+    localStorage.setItem(NSC.LEDGER_KEY, JSON.stringify(ledger));
+  }
+
+  function upsert(list, item, key = "email") {
+    const next = list.filter((row) => String(row[key]).toLowerCase() !== String(item[key]).toLowerCase());
+    next.push(item);
+    return next;
+  }
+
+  function addWaitlist(email, source) {
+    const ledger = loadLedger();
+    ledger.waitlist = upsert(ledger.waitlist, {
+      email,
+      source,
+      at: new Date().toISOString(),
+    });
+    saveLedger(ledger);
+  }
+
+  function addMember(user, paid) {
+    const ledger = loadLedger();
+    ledger.members = upsert(ledger.members, {
+      name: user.name,
+      email: user.email,
+      plan: user.plan,
+      paid: Boolean(paid),
+      at: new Date().toISOString(),
+    });
+    saveLedger(ledger);
+  }
+
+  function addPayment(user) {
+    const plan = NSC.PLANS[user.plan] || NSC.PLANS.pass;
+    if (!plan.amount) return;
+    const ledger = loadLedger();
+    ledger.payments.push({
+      name: user.name,
+      email: user.email,
+      plan: user.plan,
+      amount: plan.amount,
+      at: new Date().toISOString(),
+    });
+    ledger.members = upsert(ledger.members, {
+      name: user.name,
+      email: user.email,
+      plan: user.plan,
+      paid: true,
+      at: new Date().toISOString(),
+    });
+    saveLedger(ledger);
+  }
+
+  function money(value) {
+    return `£${Number(value || 0).toFixed(2)}`;
+  }
+
+  async function sendAutoresponder(email, kind) {
+    if (!NSC.FORM_EMAIL) return false;
+    const copy = {
+      waitlist: `You're on the waiting list for ${SITE}. The website launches on ${NSC.LAUNCH}. The 28-day challenge starts ${NSC.NEXT_START}.`,
+      starter: `Here is your free starter kit for ${SITE}: the rules, the No Sugar List, and a printable tracker. The challenge starts ${NSC.NEXT_START}.`,
+    };
+    try {
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(NSC.FORM_EMAIL)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          email,
+          kind,
+          _subject: kind === "waitlist" ? "Waiting list signup" : "Starter kit request",
+          _autoresponse: copy[kind] || copy.waitlist,
+          message: `${kind} signup from ${email}`,
+        }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 
   function theme() {
@@ -101,12 +200,12 @@
     </svg>`;
   }
 
-  function cubeGrid({ interactiveDay = null, lifting = false } = {}) {
-    return `<div class="cube-box" role="img" aria-label="A box of 22 sugar cubes, one for each day">
-      ${Array.from({ length: 22 }, (_, i) => {
+  function cubeGrid({ interactiveDay = null, lifting = false, checkable = false } = {}) {
+    return `<div class="cube-box" role="${checkable ? "group" : "img"}" aria-label="A box of ${DAYS} sugar cubes, one for each day">
+      ${Array.from({ length: DAYS }, (_, i) => {
         const n = i + 1;
         const log = state.logs[n];
-        const gone = log?.status === "clean" || (interactiveDay == null && n <= 8 && !state.user);
+        const gone = log?.status === "clean" || (interactiveDay == null && !checkable && n <= 8 && !state.user);
         const today = interactiveDay === n;
         const slip = log?.status === "slip";
         const cls = [
@@ -114,23 +213,63 @@
           gone ? "gone" : "",
           today ? "today" : "",
           slip ? "slip" : "",
-          n === 22 ? "day22" : "",
+          n === DAYS ? "day-last" : "",
           lifting && today ? "lifting" : "",
+          checkable ? "checkable" : "",
         ]
           .filter(Boolean)
           .join(" ");
-        return `<div class="${cls}">${n === 22 ? "Day 22" : n}</div>`;
+        const label = n === DAYS ? `Day ${DAYS}` : n;
+        if (checkable) {
+          return `<button type="button" class="${cls}" data-check-day="${n}" aria-pressed="${Boolean(log)}">${label}</button>`;
+        }
+        return `<div class="${cls}">${label}</div>`;
       }).join("")}
     </div>`;
   }
 
   function landingCubes() {
-    return `<div class="cube-box" role="img" aria-label="A box of 22 sugar cubes, one for each day, with the first eight taken out">
-      ${Array.from({ length: 22 }, (_, i) => {
+    return `<div class="cube-box" role="img" aria-label="A box of ${DAYS} sugar cubes, one for each day, with the first eight taken out">
+      ${Array.from({ length: DAYS }, (_, i) => {
         const n = i + 1;
         const gone = n <= 8;
-        return `<div class="cube ${gone ? "gone" : ""} ${n === 22 ? "day22" : ""}">${n === 22 ? "Day 22" : n}</div>`;
+        return `<div class="cube ${gone ? "gone" : ""} ${n === DAYS ? "day-last" : ""}">${n === DAYS ? `Day ${DAYS}` : n}</div>`;
       }).join("")}
+    </div>`;
+  }
+
+  function checkedDays() {
+    return Object.keys(state.logs).length;
+  }
+
+  function progressBar() {
+    const done = checkedDays();
+    const pct = Math.round((done / DAYS) * 100);
+    return `<div class="progress-dock" aria-live="polite">
+      <div class="progress-meta"><strong>${pct}%</strong><span>${done} of ${DAYS} days checked off</span></div>
+      <div class="progress-line"><span style="width:${pct}%"></span></div>
+    </div>`;
+  }
+
+  function socialWidgets() {
+    return `<div class="socials" aria-label="Social media">
+      ${(NSC.SOCIALS || [])
+        .map(
+          (item) => `<a class="social-widget" href="${item.href}" target="_blank" rel="noopener noreferrer">
+            <span class="social-icon social-${item.id}" aria-hidden="true"></span>
+            <span><strong>${item.label}</strong><em>${item.handle}</em></span>
+          </a>`
+        )
+        .join("")}
+    </div>`;
+  }
+
+  function priceAmount(plan, suffix = "") {
+    if (!plan.was) return `<div class="amount">${plan.label}${suffix}</div>`;
+    return `<div class="amount-row">
+      <s class="was">${plan.was}</s>
+      <div class="amount">${plan.label}${suffix}</div>
+      <span class="save-tag">Launch offer</span>
     </div>`;
   }
 
@@ -148,7 +287,7 @@
 
   function portrait() {
     return `<figure class="portrait">
-      <img src="assets/jodie.jpg" alt="Jodie Ofori, founder of the No Sugar Challenge" />
+      <img src="assets/jodie.jpg" alt="Jodie Ofori, founder of Jodie's No Sugar Challenge" />
     </figure>`;
   }
 
@@ -225,7 +364,7 @@
         </div>
         <div class="legend-bad">
           <strong>Red hints · leave these</strong>
-          <span>Donut, cake, cola, sweets. Added sugar is out.</span>
+          <span>Donut, cake, cola, sweets. Junk food and added sugar are out.</span>
         </div>
       </figcaption>
     </div>`;
@@ -237,8 +376,8 @@
         <img src="assets/fruits.jpg" alt="Apple, banana, blueberries and orange" />
         <div>
           <div class="kicker good-kicker">Reach for this</div>
-          <h3>Fruit is the sweet swap</h3>
-          <p>Apples, berries, bananas, oranges. Eat the fruit. Skip the juice, the smoothie shop, and anything poured from a carton.</p>
+          <h3>Protein, veg, fibre and fruit</h3>
+          <p>Build the plate around protein, vegetables and fibre. Whole fruit stays in. Skip juice, smoothies from a carton, and anything with processed sugar.</p>
           <ul class="hint-pills">
             <li class="good">Apple</li>
             <li class="good">Berries</li>
@@ -254,8 +393,8 @@
         </div>
         <div>
           <div class="kicker bad-kicker">Leave this</div>
-          <h3>Donuts and the rest of the tin</h3>
-          <p>Iced donuts, cake, biscuits, sweets and fizzy drinks. If it was made sweet, it sits this challenge out.</p>
+          <h3>Junk food and added sugar sit out</h3>
+          <p>Donuts, cake, biscuits, sweets, fizzy drinks and takeaway snacks. No processed sugar, no junk food.</p>
           <ul class="hint-pills">
             <li class="bad">Donut</li>
             <li class="bad">Cake</li>
@@ -293,17 +432,16 @@
     </div>`;
   }
 
-  function renderLanding() {
-    document.body.classList.remove("app-mode");
-    app.innerHTML = `
-      <a class="skip" href="#rules">Skip to rules</a>
+  function publicHeader() {
+    return `<a class="skip" href="#rules">Skip to rules</a>
       <header class="site-header">
         <div class="wrap bar">
-          <a class="brand" href="#/">No Sugar Challenge</a>
+          <a class="brand" href="#/">${SITE}</a>
           <nav class="nav desktop-only">
+            <a href="#rules">Rules</a>
             <a href="#food">Food</a>
-            <a href="#know">10 things</a>
-            <a href="#journey">Journey</a>
+            <a href="#inside">What's Inside</a>
+            <a href="#books">E-Book</a>
             <a href="#prices">Prices</a>
             ${themeButton()}
             <a class="btn btn-primary" href="#/login">Log in</a>
@@ -314,28 +452,58 @@
           </div>
         </div>
         <div class="mobile-nav ${menuOpen ? "open" : ""}">
+          <a href="#rules">Rules</a>
           <a href="#food">Food</a>
-          <a href="#know">10 things</a>
-          <a href="#journey">Journey</a>
+          <a href="#inside">What's Inside</a>
+          <a href="#books">E-Book</a>
           <a href="#prices">Prices</a>
+          <a href="#/waitlist">Waiting list</a>
           <a href="#/login">Log in</a>
         </div>
-      </header>
+      </header>`;
+  }
+
+  function publicFooter() {
+    return `<footer class="site-footer">
+        <div class="wrap footer-stack">
+          <div class="footer-social">
+            <strong>Follow Jodie</strong>
+            ${socialWidgets()}
+          </div>
+          <div class="bar">
+            <span>${SITE} by Jodie Ofori. Not medical advice.</span>
+            <span>
+              <a href="#rules">Community guidelines</a>
+              <a href="#/waitlist">Waiting list</a>
+              <a href="#/admin">Admin</a>
+              <a href="#/login">Log in</a>
+            </span>
+          </div>
+        </div>
+      </footer>`;
+  }
+
+  function renderLanding() {
+    document.body.classList.remove("app-mode");
+    const pass = NSC.PLANS.pass;
+    const club = NSC.PLANS.club;
+    app.innerHTML = `
+      ${publicHeader()}
 
       <section class="hero">
         <div class="wrap hero-copy">
-          <div class="kicker live-kicker"><span class="live-dot"></span> Daily ritual · 22 days</div>
-          <h1>Quit sugar for 22 days, with people doing it too</h1>
-          <p class="lede">Check in every day, get help when a craving hits, and take one more cube out of the box. More than 40,000 of you joined the last one.</p>
+          <div class="kicker live-kicker"><span class="live-dot"></span> ${NSC.NEXT_START} to ${NSC.CHALLENGE_END} · ${DAYS} days</div>
+          <h1>${SITE}</h1>
+          <p class="lede">No processed sugar. No junk food. Healthy plates, 10k steps, and a check-in every day. If you slip, you're still in.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#prices">Join the next challenge</a>
-            <a class="text-link" href="#food">See what to eat</a>
+            <a class="btn btn-primary" href="#/waitlist">Join the waiting list</a>
+            <a class="text-link" href="#rules">Read the Rules</a>
           </div>
-          <p class="hero-meta">Next start date: ${NSC.NEXT_START}</p>
+          <p class="hero-meta">Website launches ${NSC.LAUNCH}. Challenge starts ${NSC.NEXT_START}.</p>
           <div class="hero-stats">
             <div><strong data-count="40000">0</strong><span>people last time</span></div>
-            <div><strong data-count="22">0</strong><span>days, one box</span></div>
-            <div><strong data-count="4">0</strong><span>rules, free to read</span></div>
+            <div><strong data-count="${DAYS}">0</strong><span>days, one box</span></div>
+            <div><strong data-count="6">0</strong><span>rules, free to read</span></div>
           </div>
         </div>
         <div class="wrap hero-food">
@@ -344,34 +512,6 @@
       </section>
 
       ${liveTicker()}
-
-      <section class="section" id="food">
-        <div class="wrap">
-          <div class="kicker">What to eat</div>
-          <h2>Green for fruit. Red for the donut.</h2>
-          <p class="section-lede">Whole fruit is the healthy hint. Donuts, cake, biscuits and fizzy drinks are the ones to leave.</p>
-          ${foodBoard()}
-        </div>
-      </section>
-
-      <section class="section ritual-band">
-        <div class="wrap hero-grid">
-          <div>
-            <div class="kicker">Your 22-day box</div>
-            <h2>One cube out for every sugar-free day</h2>
-            <p class="section-lede">The ritual stays simple. Check in, take a cube out, and keep going even if you slip.</p>
-          </div>
-          <div class="hero-visual">
-            <div class="ritual-card">
-              <div class="ring-wrap">
-                ${progressRing(8 / 22)}
-                ${cube3d()}
-              </div>
-            </div>
-            ${landingCubes()}
-          </div>
-        </div>
-      </section>
 
       <section class="section" id="rules">
         <div class="wrap rules-grid">
@@ -383,6 +523,135 @@
           <ol class="rule-list glass">
             ${NSC.RULES.map((r) => `<li><span class="n">${r.n}</span><div><h3>${r.title}</h3><p>${r.text}</p></div></li>`).join("")}
           </ol>
+        </div>
+      </section>
+
+      <section class="section" id="food">
+        <div class="wrap">
+          <div class="kicker">What to eat</div>
+          <h2>Protein, veg and fibre. Leave the junk.</h2>
+          <p class="section-lede">Whole fruit is the healthy hint. Donuts, cake, biscuits, fizzy drinks and other junk food are the ones to leave.</p>
+          ${foodBoard()}
+        </div>
+      </section>
+
+      <section class="section" id="inside">
+        <div class="wrap">
+          <h2>What you get when you're inside</h2>
+          <div class="cards-3">
+            <article class="card"><h3>28 Day Tracking</h3><p>Check each day off as you go. A progress line at the bottom shows how far through the challenge you are.</p></article>
+            <article class="card"><h3>The community</h3><p>Talk on the website: daily check-in, accountability groups, and a craving SOS space. A Telegram group can be linked too if you want both.</p></article>
+            <article class="card"><h3>The Library</h3><p>The meal book, UK supermarket swaps, a label-reading guide, and what to order when you're eating out.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section ritual-band">
+        <div class="wrap hero-grid">
+          <div>
+            <div class="kicker">Your ${DAYS}-day box</div>
+            <h2>One cube out for every sugar-free day</h2>
+            <p class="section-lede">The ritual stays simple. Check in, take a cube out, walk your 10k, and keep going even if you slip.</p>
+          </div>
+          <div class="hero-visual">
+            <div class="ritual-card">
+              <div class="ring-wrap">
+                ${progressRing(8 / DAYS)}
+                ${cube3d()}
+              </div>
+            </div>
+            ${landingCubes()}
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="books">
+        <div class="wrap">
+          <div class="kicker">E-Book</div>
+          <h2>Take the books with you</h2>
+          <p class="section-lede">Two products. Links can be swapped when Jodie sends the final store pages.</p>
+          <div class="ebook-grid">
+            ${NSC.EBOOKS.map(
+              (book) => `<article class="card ebook-card">
+                <figure class="book-cover">
+                  <img src="${book.cover}" alt="${book.title} cover" />
+                </figure>
+                <div>
+                  <h3>${book.title}</h3>
+                  <p class="muted" style="margin-top:10px">${book.text}</p>
+                  <div class="amount-row" style="margin-top:14px">
+                    <s class="was">${book.was}</s>
+                    <div class="amount" style="font-size:32px">${book.price}</div>
+                    <span class="save-tag">Sale</span>
+                  </div>
+                  <a class="btn btn-primary" style="margin-top:16px" href="${book.href}" target="_blank" rel="noopener noreferrer">Open ${book.title}</a>
+                </div>
+              </article>`
+            ).join("")}
+          </div>
+          <div class="card" style="margin-top:20px">
+            <h3>Just want to start?</h3>
+            <p class="muted" style="margin-top:6px">Get the rules, the No Sugar List, and a printable tracker by email, free.</p>
+            <form class="email-row" data-form="starter">
+              <label class="field">Email address
+                <input type="email" name="email" required placeholder="you@email.com" />
+              </label>
+              <button class="btn btn-ghost" type="submit">Send me the starter kit</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="prices">
+        <div class="wrap">
+          <h2>Pick how you want to do it</h2>
+          <p class="section-lede">Launch prices. The crossed-out amounts are the usual rates.</p>
+          <div class="price-grid">
+            <article class="price">
+              <h3>Free</h3>
+              <div class="amount">£0</div>
+              <ul><li>The Rules</li><li>The No Sugar List</li><li>Printable Tracker</li></ul>
+              <a class="btn btn-ghost" href="#books">Get the starter kit</a>
+            </article>
+            <article class="price featured">
+              <h3>Challenge Pass</h3>
+              ${priceAmount(pass, ` <span style="font-family:var(--font);font-size:16px;font-weight:500;color:var(--muted)">once</span>`)}
+              <ul>
+                <li>All 28 days in the community</li>
+                <li>Daily check-ins and tracker</li>
+                <li>The No Sugar Meal e-book</li>
+                <li>A live kick-off with Jodie</li>
+              </ul>
+              <a class="btn btn-primary" href="#/join?plan=pass">Join this challenge</a>
+            </article>
+            <article class="price">
+              <h3>The Club</h3>
+              ${priceAmount(club, ` <span style="font-family:var(--font);font-size:16px;font-weight:500;color:var(--muted)">a month</span>`)}
+              <ul>
+                <li>Full Library and Community</li>
+                <li>Access to Events</li>
+                <li>Every challenge, all year</li>
+                <li>Cancel whenever you like</li>
+              </ul>
+              <a class="btn btn-ghost" href="#/join?plan=club">Join the Club</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="waitlist">
+        <div class="wrap waitlist-band glass">
+          <div>
+            <div class="kicker">Waiting list</div>
+            <h2>Get access when the site launches</h2>
+            <p class="section-lede">Leave your email. You'll get a confirmation now, then a note on ${NSC.LAUNCH} when the website opens.</p>
+          </div>
+          <form class="stack" data-form="waitlist">
+            <label class="field">Email address
+              <input type="email" name="email" required placeholder="you@email.com" />
+            </label>
+            <button class="btn btn-primary" type="submit">Join the waiting list</button>
+          </form>
         </div>
       </section>
 
@@ -440,74 +709,11 @@
         </div>
       </section>
 
-      <section class="section" id="inside">
-        <div class="wrap">
-          <h2>What you get when you're inside</h2>
-          <div class="cards-3">
-            <article class="card"><h3>Your 22-day box</h3><p>Every sugar-free day takes a cube out. You also note energy, sleep and cravings, so you can see what's changing.</p></article>
-            <article class="card"><h3>The community</h3><p>A daily check-in thread, small accountability groups, and a craving SOS space for the 9pm wobble.</p></article>
-            <article class="card"><h3>The library</h3><p>E-books, UK supermarket swaps, a label-reading guide, and what to order when you're eating out.</p></article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="books">
-        <div class="wrap book-row">
-          <div class="book">
-            <small>Jodie Ofori</small>
-            <strong>The No Sugar Book</strong>
-            <span>22 days. Four rules. One box.</span>
-          </div>
-          <div>
-            <h2>The No Sugar e-book</h2>
-            <p class="muted" style="margin-top:16px;max-width:32em">The book behind the challenge. Buy it on its own and read it at your own pace, or get it included with a Challenge Pass.</p>
-            <div class="hero-actions">
-              <button class="btn btn-primary" data-action="buy-ebook">Buy the e-book, £10</button>
-            </div>
-            <div style="margin-top:28px;padding-top:24px;border-top:1px solid var(--line)">
-              <h3>Just want to start?</h3>
-              <p class="muted" style="margin-top:6px">Get the rules, a printable tracker and a swap list by email, free.</p>
-              <form class="email-row" data-form="starter">
-                <label class="field">Email address
-                  <input type="email" name="email" required placeholder="you@email.com" />
-                </label>
-                <button class="btn btn-ghost" type="submit">Send me the starter kit</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="prices">
-        <div class="wrap">
-          <h2>Pick how you want to do it</h2>
-          <div class="price-grid">
-            <article class="price">
-              <h3>Free</h3>
-              <div class="amount">£0</div>
-              <ul><li>The rules</li><li>Printable tracker</li><li>Swap list by email</li></ul>
-              <a class="btn btn-ghost" href="#books">Get the starter kit</a>
-            </article>
-            <article class="price featured">
-              <h3>Challenge Pass</h3>
-              <div class="amount">£15 <span style="font-family:var(--font);font-size:16px;font-weight:500;color:var(--muted)">once</span></div>
-              <ul><li>All 22 days in the community</li><li>Daily check-ins and tracker</li><li>The No Sugar e-book</li><li>A live kick-off with Jodie</li></ul>
-              <a class="btn btn-primary" href="#/join?plan=pass">Join this challenge</a>
-            </article>
-            <article class="price">
-              <h3>The Club</h3>
-              <div class="amount">£9 <span style="font-family:var(--font);font-size:16px;font-weight:500;color:var(--muted)">a month</span></div>
-              <ul><li>Every challenge, all year</li><li>The full library</li><li>A monthly live with Jodie</li><li>Cancel whenever you like</li></ul>
-              <a class="btn btn-ghost" href="#/join?plan=club">Join the Club</a>
-            </article>
-          </div>
-        </div>
-      </section>
-
       <section class="section" id="stories">
         <div class="wrap">
           <div class="kicker">From the last challenge</div>
           <h2>People doing it too</h2>
+          <p class="section-lede">Real testimonials will go here as soon as Jodie sends them.</p>
           <div class="cards-3">
             ${NSC.STORIES.map(
               (story) => `<article class="card story-card reveal">
@@ -524,41 +730,34 @@
           ${portrait()}
           <div>
             <h2>Hi, I'm Jodie</h2>
-            <p style="margin-top:16px;font-size:20px;max-width:28em">I gave up added sugar for 22 days and my sleep, skin and afternoons changed. I built this so nobody has to do it alone.</p>
+            <p style="margin-top:16px;font-size:20px;max-width:28em">Why I started: I wanted a simple 28-day reset with clear rules, proper food, and people doing it at the same time. Jodie will send the full message, and another photo, to replace this placeholder.</p>
           </div>
         </div>
       </section>
 
-      <footer class="site-footer">
-        <div class="wrap bar">
-          <span>No Sugar Challenge by Jodie Ofori. Not medical advice.</span>
-          <span>
-            <a href="#rules">Community guidelines</a>
-            <a href="#rules">Privacy</a>
-            <a href="#rules">Terms and refunds</a>
-            <a href="#/login">Work with me</a>
-          </span>
-        </div>
-      </footer>
+      ${publicFooter()}
     `;
   }
 
   function renderAuth(mode, plan = "pass") {
     document.body.classList.remove("app-mode");
     const joining = mode === "join";
+    const chosen = NSC.PLANS[plan] || NSC.PLANS.pass;
     app.innerHTML = `
       <div class="auth-shell">
         <form class="auth-card glass" data-form="${joining ? "join" : "login"}">
-          <a class="brand" href="#/">No Sugar Challenge</a>
+          <a class="brand" href="#/">${SITE}</a>
           <h1>${joining ? "Join the challenge" : "Welcome back"}</h1>
-          <p class="muted">${joining ? "22 days. Check in once a day. If you slip, you're still in." : "Log in to open your box, the community and the library."}</p>
+          <p class="muted">${joining ? `${DAYS} days. Check in once a day. If you slip, you're still in.` : "Log in to open your box, the community and the library."}</p>
+          ${joining ? `<p class="join-price">${chosen.was ? `<s>${chosen.was}</s> ` : ""}${chosen.label}${plan === "club" ? " a month" : ""} · ${chosen.name}</p>` : ""}
           <div class="stack">
             ${joining ? `<label class="field">First name<input name="name" required placeholder="Jodie" /></label>` : ""}
             <label class="field">Email address<input type="email" name="email" required placeholder="you@email.com" /></label>
             ${joining ? `<input type="hidden" name="plan" value="${plan}" />` : ""}
-            <button class="btn btn-primary btn-block" type="submit">${joining ? "Start day 1" : "Log in"}</button>
+            <button class="btn btn-primary btn-block" type="submit">${joining ? `Pay ${chosen.label} and start day 1` : "Log in"}</button>
             <button class="btn btn-soft btn-block" type="button" data-action="demo">Preview day 9</button>
             <a class="muted" href="#/" style="text-align:center">Back to the homepage</a>
+            <a class="muted" href="#/waitlist" style="text-align:center">Join the waiting list first</a>
           </div>
         </form>
       </div>
@@ -572,7 +771,7 @@
     app.innerHTML = `
       <div class="app-shell">
         <aside class="sidebar">
-          <a class="brand" href="#/app/today">No Sugar Challenge</a>
+          <a class="brand" href="#/app/today">${SITE}</a>
           <nav class="side-nav">
             ${tabs
               .map(
@@ -590,7 +789,7 @@
         <div class="app-frame">
           <header class="app-top">
             <div class="wrap bar">
-              <a class="brand" href="#/app/today">No Sugar Challenge</a>
+              <a class="brand" href="#/app/today">${SITE}</a>
               <div style="display:flex;gap:8px;align-items:center">
                 ${themeButton()}
                 <button class="btn btn-ghost" data-action="logout" style="min-height:40px;padding:8px 14px">Log out</button>
@@ -651,7 +850,7 @@
       ? `${out} cube${out === 1 ? "" : "s"} out so far. How did today go?`
       : log.status === "clean"
         ? `That's ${out} cube${out === 1 ? "" : "s"} out of the box. See you tomorrow.`
-        : `Logged. You're still in, and tomorrow is day ${Math.min(state.day + 1, 22)}.`;
+        : `Logged. You're still in, and tomorrow is day ${Math.min(state.day + 1, DAYS)}.`;
 
     appChrome(
       "today",
@@ -664,7 +863,7 @@
           </div>
           <div class="ritual-card">
             <div class="ring-wrap">
-              ${progressRing(out / 22)}
+              ${progressRing(out / DAYS)}
               ${cube3d()}
             </div>
           </div>
@@ -672,16 +871,17 @@
           ${swapStrip()}
           ${
             log
-              ? `<button class="btn btn-primary btn-block" data-action="next-day">${state.day >= 22 ? "Challenge complete" : "Continue to tomorrow"}</button>`
+              ? `<button class="btn btn-primary btn-block" data-action="next-day">${state.day >= DAYS ? "Challenge complete" : "Continue to tomorrow"}</button>`
               : `<div class="check-row">
                   <button class="btn btn-primary" data-action="clean">No sugar today</button>
                   <button class="btn btn-ghost" data-action="slip">I slipped, still in</button>
                 </div>`
           }
+          <button class="btn ${log?.steps || state.pendingSteps ? "btn-soft" : "btn-ghost"} btn-block" data-action="steps">${log?.steps || state.pendingSteps ? "10k steps logged" : "I hit 10k steps"}</button>
           <div class="stats-strip glass">
             <div><strong>${out}</strong><span class="muted">Cubes out</span></div>
-            <div><strong>${state.day} / 22</strong><span class="muted">Challenge day</span></div>
-            <div><strong>${Object.values(state.logs).filter((l) => l.status === "slip").length}</strong><span class="muted">Slips logged</span></div>
+            <div><strong>${state.day} / ${DAYS}</strong><span class="muted">Challenge day</span></div>
+            <div><strong>${Object.values(state.logs).filter((l) => l.steps).length}</strong><span class="muted">10k days</span></div>
           </div>
         </div>
         <div class="stack">
@@ -710,7 +910,18 @@
       appChrome(
         "community",
         `<h1 class="page-title">Community</h1>
-        <div class="card" style="margin-top:24px;padding:8px 24px">
+        <p class="page-sub">Talk here on the website. Check each day off as you finish it. A Telegram group can be linked later if you want both.</p>
+        ${
+          NSC.TELEGRAM_URL
+            ? `<a class="btn btn-soft" style="margin-top:16px" href="${NSC.TELEGRAM_URL}" target="_blank" rel="noopener noreferrer">Open the Telegram group</a>`
+            : ""
+        }
+        <div class="card" style="margin-top:24px">
+          <h2>Check off each day</h2>
+          <p class="muted" style="margin:8px 0 16px">Tap a day when you complete it. Tap again if you slipped. A third tap clears it.</p>
+          ${cubeGrid({ interactiveDay: state.day, checkable: true })}
+        </div>
+        <div class="card" style="margin-top:16px;padding:8px 24px">
           ${NSC.THREADS.map(
             (t) => `<div class="thread">
               <div>
@@ -720,7 +931,8 @@
               <button class="btn btn-soft" data-thread="${t.id}">${t.cta}</button>
             </div>`
           ).join("")}
-        </div>`
+        </div>
+        ${progressBar()}`
       );
       return;
     }
@@ -759,7 +971,8 @@
           <textarea name="text" required placeholder="Say it in one line."></textarea>
           <button class="btn btn-primary" type="submit">Post</button>
         </form>
-      </div>`
+      </div>
+      ${progressBar()}`
     );
   }
 
@@ -771,6 +984,7 @@
         <div class="library-grid" style="margin-top:24px">
           ${NSC.LIBRARY.map(
             (b) => `<article class="lib-card">
+              ${b.cover ? `<img class="lib-cover" src="${b.cover}" alt="${b.title} cover" />` : ""}
               <div class="kicker">${b.kicker}</div>
               <h2>${b.title}</h2>
               <p>${b.text}</p>
@@ -865,6 +1079,122 @@
     }, 1000);
   }
 
+  function renderWaitlist() {
+    document.body.classList.remove("app-mode");
+    app.innerHTML = `
+      ${publicHeader()}
+      <section class="section">
+        <div class="wrap waitlist-page">
+          <div class="kicker">Waiting list</div>
+          <h1 class="page-title">Get access on launch day</h1>
+          <p class="page-sub">The website opens on ${NSC.LAUNCH}. Leave your email and we'll confirm you're on the list, then write again when the doors open. The challenge itself starts ${NSC.NEXT_START} and runs to ${NSC.CHALLENGE_END}.</p>
+          <form class="card stack" data-form="waitlist" style="margin-top:24px;max-width:32em">
+            <label class="field">Email address
+              <input type="email" name="email" required placeholder="you@email.com" />
+            </label>
+            <button class="btn btn-primary" type="submit">Join the waiting list</button>
+          </form>
+        </div>
+      </section>
+      ${publicFooter()}
+    `;
+  }
+
+  function adminUnlocked() {
+    return sessionStorage.getItem("nsc-admin") === "1";
+  }
+
+  function renderAdmin() {
+    document.body.classList.remove("app-mode");
+    if (!adminUnlocked()) {
+      app.innerHTML = `
+        ${publicHeader()}
+        <div class="auth-shell">
+          <form class="auth-card glass" data-form="admin">
+            <a class="brand" href="#/">${SITE}</a>
+            <h1>Admin</h1>
+            <p class="muted">Signups, emails, payments and the total amount collected.</p>
+            <div class="stack">
+              <label class="field">Admin PIN<input type="password" name="pin" required placeholder="Enter PIN" /></label>
+              <button class="btn btn-primary btn-block" type="submit">Open the dashboard</button>
+              <a class="muted" href="#/" style="text-align:center">Back to the homepage</a>
+            </div>
+          </form>
+        </div>
+      `;
+      return;
+    }
+
+    const ledger = loadLedger();
+    const paid = ledger.payments || [];
+    const total = paid.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    const emails = [
+      ...ledger.waitlist.map((row) => row.email),
+      ...ledger.members.map((row) => row.email),
+      ...ledger.starters.map((row) => row.email),
+    ];
+    const uniqueEmails = [...new Set(emails.map((email) => String(email).toLowerCase()))];
+
+    app.innerHTML = `
+      ${publicHeader()}
+      <section class="section">
+        <div class="wrap">
+          <div class="kicker">Admin</div>
+          <h1 class="page-title">Challenge backend</h1>
+          <p class="page-sub">This dashboard reads signups stored in this browser. Add Jodie's inbox in the site settings so waiting-list emails also arrive by autoresponder.</p>
+          <div class="admin-stats">
+            <article class="card"><strong>${ledger.waitlist.length}</strong><span>Waiting list</span></article>
+            <article class="card"><strong>${ledger.members.length}</strong><span>Signed up</span></article>
+            <article class="card"><strong>${paid.length}</strong><span>Paid</span></article>
+            <article class="card"><strong>${money(total)}</strong><span>Amount</span></article>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <h2>Emails</h2>
+            <p class="muted" style="margin:8px 0 12px">${uniqueEmails.length} unique address${uniqueEmails.length === 1 ? "" : "es"}</p>
+            <ul class="email-list">
+              ${uniqueEmails.length ? uniqueEmails.map((email) => `<li>${email}</li>`).join("") : "<li>No emails yet.</li>"}
+            </ul>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h2>Waiting list</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Email</th><th>Source</th><th>When</th></tr></thead>
+                <tbody>
+                  ${
+                    ledger.waitlist.length
+                      ? ledger.waitlist
+                          .map((row) => `<tr><td>${row.email}</td><td>${row.source || "waitlist"}</td><td>${new Date(row.at).toLocaleString("en-GB")}</td></tr>`)
+                          .join("")
+                      : `<tr><td colspan="3">Nobody on the waiting list yet.</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h2>Payments</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Amount</th><th>When</th></tr></thead>
+                <tbody>
+                  ${
+                    paid.length
+                      ? paid
+                          .map((row) => `<tr><td>${row.name}</td><td>${row.email}</td><td>${row.plan}</td><td>${money(row.amount)}</td><td>${new Date(row.at).toLocaleString("en-GB")}</td></tr>`)
+                          .join("")
+                      : `<tr><td colspan="5">No payments yet.</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+      ${publicFooter()}
+    `;
+  }
+
   function requireUser() {
     if (!state.user) {
       go("/login");
@@ -880,6 +1210,8 @@
 
     if (parts[0] === "login") return renderAuth("login");
     if (parts[0] === "join") return renderAuth("join", query.get("plan") || "pass");
+    if (parts[0] === "waitlist") return renderWaitlist();
+    if (parts[0] === "admin") return renderAdmin();
 
     if (parts[0] === "app") {
       if (!requireUser()) return;
@@ -892,7 +1224,7 @@
     renderLanding();
     watchReveal();
     startLiving();
-    if (["#food", "#know", "#rules", "#journey", "#timeline", "#inside", "#books", "#prices", "#stories"].includes(location.hash)) {
+    if (["#food", "#know", "#rules", "#journey", "#timeline", "#inside", "#books", "#prices", "#stories", "#waitlist"].includes(location.hash)) {
       const id = location.hash.slice(1);
       requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }));
     } else {
@@ -1042,8 +1374,10 @@
         Energy: moods.Energy || null,
         Sleep: moods.Sleep || null,
         Cravings: moods.Cravings || null,
+        steps: Boolean(state.pendingSteps || state.logs[state.day]?.steps),
       };
       state.pendingMood = {};
+      state.pendingSteps = false;
       save();
       render();
       $(".cube.today")?.classList.add("lifting");
@@ -1051,13 +1385,40 @@
       toast(status === "clean" ? "Cube out. See you tomorrow." : "Logged. You're still in.");
       return;
     }
+    if (t.dataset.action === "steps") {
+      const log = todayLog();
+      if (log) {
+        log.steps = !log.steps;
+        state.logs[state.day] = log;
+      } else {
+        state.pendingSteps = !state.pendingSteps;
+      }
+      save();
+      render();
+      toast((todayLog()?.steps || state.pendingSteps) ? "10k steps logged." : "Steps cleared.");
+      return;
+    }
+    if (t.dataset.checkDay) {
+      const n = Number(t.dataset.checkDay);
+      if (n > state.day) {
+        toast("That day hasn't started yet.");
+        return;
+      }
+      const current = state.logs[n];
+      if (!current) state.logs[n] = { status: "clean" };
+      else if (current.status === "clean") state.logs[n] = { ...current, status: "slip" };
+      else delete state.logs[n];
+      save();
+      render();
+      return;
+    }
     if (t.dataset.action === "next-day") {
-      if (state.day < 22) {
+      if (state.day < DAYS) {
         state.day += 1;
         save();
         render();
       } else {
-        toast("22 days done. The box is empty.");
+        toast("28 days done. The box is empty.");
       }
       return;
     }
@@ -1084,10 +1445,32 @@
     const data = new FormData(form);
 
     if (form.dataset.form === "starter") {
-      state.starterEmail = String(data.get("email") || "");
+      const email = String(data.get("email") || "");
+      state.starterEmail = email;
+      const ledger = loadLedger();
+      ledger.starters = upsert(ledger.starters, { email, at: new Date().toISOString() });
+      saveLedger(ledger);
       save();
       form.reset();
+      sendAutoresponder(email, "starter");
       toast("Starter kit sent. Check your inbox.");
+      return;
+    }
+    if (form.dataset.form === "waitlist") {
+      const email = String(data.get("email") || "");
+      addWaitlist(email, "waitlist");
+      form.reset();
+      sendAutoresponder(email, "waitlist");
+      toast("You're on the waiting list. We'll write when the site launches.");
+      return;
+    }
+    if (form.dataset.form === "admin") {
+      if (String(data.get("pin") || "") === NSC.ADMIN_PIN) {
+        sessionStorage.setItem("nsc-admin", "1");
+        renderAdmin();
+      } else {
+        toast("That PIN is not right.");
+      }
       return;
     }
     if (form.dataset.form === "join" || form.dataset.form === "login") {
@@ -1097,6 +1480,9 @@
       if (form.dataset.form === "join") {
         state.day = 1;
         state.logs = {};
+        addPayment(state.user);
+      } else {
+        addMember(state.user, false);
       }
       save();
       go("/app/today");

@@ -1,26 +1,78 @@
 window.NSC = window.NSC || {};
 
-NSC.NEXT_START = "Monday 5 January";
-NSC.STORAGE_KEY = "nsc-app-v1";
+NSC.SITE_NAME = "Jodie's No Sugar Challenge";
+NSC.DAYS = 28;
+NSC.NEXT_START = "Monday 4 January";
+NSC.CHALLENGE_END = "Sunday 31 January";
+NSC.LAUNCH = "Sunday 3 January";
+NSC.STORAGE_KEY = "nsc-app-v2";
+NSC.LEDGER_KEY = "nsc-ledger-v1";
+NSC.ADMIN_PIN = "jodie28";
+NSC.FORM_EMAIL = "";
+NSC.TELEGRAM_URL = "";
+
+NSC.SOCIALS = [
+  { id: "tiktok", label: "TikTok", handle: "@jamminjodie", href: "https://www.tiktok.com/@jamminjodie" },
+  { id: "instagram", label: "Instagram", handle: "@jodieofori", href: "https://www.instagram.com/jodieofori/" },
+  { id: "youtube", label: "YouTube", handle: "@jodieofori", href: "https://www.youtube.com/@jodieofori" },
+  { id: "facebook", label: "Facebook", handle: "Jodie Ofori", href: "https://www.facebook.com/profile.php?id=100022132479418" },
+];
+
+NSC.EBOOKS = [
+  {
+    id: "meal-book",
+    title: "No Sugar Meal Book",
+    text: "Everyday meals with no processed or added sugar. Protein, veg and fibre first.",
+    href: "https://stan.store/jodieofori/p/no-sugar-meal-book-",
+    was: "£14.97",
+    price: "£9.97",
+    cover: "assets/meal-book.jpg",
+  },
+  {
+    id: "tracker-15",
+    title: "No Sugar 15 Day Tracker",
+    text: "A shorter printable tracker if you want a first run before the 28-day challenge.",
+    href: "https://stan.store/jodieofori/p/no-sugar-15day-tracker",
+    was: "£17.97",
+    price: "£12.97",
+    cover: "assets/tracker-15.jpg",
+  },
+];
+
+NSC.PLANS = {
+  free: { name: "Free", amount: 0, label: "£0" },
+  pass: { name: "Challenge Pass", amount: 14.97, label: "£14.97", was: "£19.97" },
+  club: { name: "The Club", amount: 8.97, label: "£8.97", was: "£12.97" },
+};
 
 NSC.RULES = [
   {
     n: "1",
-    title: "No added sugar",
-    text: "Sweets, cakes, biscuits, fizzy drinks, and sugar in your tea.",
+    title: "No processed or added sugar",
+    text: "Sweets, cakes, biscuits, fizzy drinks, juice, and sugar in your tea or coffee.",
   },
   {
     n: "2",
-    title: "Whole fruit is fine",
-    text: "Eat the fruit. Skip the juice.",
+    title: "No junk food",
+    text: "Leave the takeaways, crisps, and ultra-processed snacks for these 28 days.",
   },
   {
     n: "3",
-    title: "Check in every day",
-    text: "One tap. It takes less time than opening TikTok.",
+    title: "Healthy eating",
+    text: "Build meals around protein, vegetables and fibre. Whole fruit stays in.",
   },
   {
     n: "4",
+    title: "10k steps",
+    text: "Walk 10,000 steps every day. Split them up if you need to.",
+  },
+  {
+    n: "5",
+    title: "Check in everyday",
+    text: "One tap. It takes less time than opening TikTok.",
+  },
+  {
+    n: "6",
     title: "If you slip, you're still in",
     text: "Log it and carry on tomorrow. Nobody goes back to day one.",
   },
@@ -60,7 +112,7 @@ NSC.THREADS = [
   {
     id: "group",
     title: "My accountability group",
-    text: "Your small group for all 22 days.",
+    text: "Your small group for all 28 days.",
     cta: "Open",
     members: [
       { name: "You", status: "pending" },
@@ -104,7 +156,7 @@ NSC.THREADS = [
     posts: [
       { name: "Mo A.", day: 14, time: "08:11", text: "Woke up before the alarm. That hasn't happened in years." },
       { name: "Ellie T.", day: 9, time: "15:40", text: "Said no to cake at a leaving do. Nobody minded." },
-      { name: "Chris P.", day: 22, time: "09:00", text: "Finished the last box. Keeping the no-sugar tea." },
+      { name: "Chris P.", day: 28, time: "09:00", text: "Finished the last box. Keeping the no-sugar tea." },
     ],
   },
 ];
@@ -112,10 +164,11 @@ NSC.THREADS = [
 NSC.LIBRARY = [
   {
     id: "ebook",
-    title: "The No Sugar e-book",
-    text: "The book behind the challenge.",
+    title: "The No Sugar Meal Book",
+    text: "Meals for the challenge: protein, veg and fibre, with no processed sugar.",
     cta: "Read",
     kicker: "Included with Challenge Pass",
+    cover: "assets/meal-book.jpg",
   },
   {
     id: "swaps",
@@ -141,14 +194,14 @@ NSC.LIBRARY = [
   {
     id: "tracker",
     title: "Printable tracker",
-    text: "The 22-day box for your fridge.",
+    text: "The 28-day box for your fridge.",
     cta: "Download",
     kicker: "Print and tick",
   },
   {
     id: "replays",
     title: "Live replays",
-    text: "Kick-offs and monthly Q&As with Jodie.",
+    text: "Kick-offs, events and monthly Q&As with Jodie.",
     cta: "Watch",
     kicker: "Club and Challenge Pass",
   },
@@ -156,20 +209,20 @@ NSC.LIBRARY = [
 
 NSC.LIBRARY_PAGES = {
   ebook: {
-    title: "The No Sugar e-book",
-    intro: "The book behind the challenge. Short chapters you can read in a sitting.",
+    title: "The No Sugar Meal Book",
+    intro: "The meal book behind the challenge. Short chapters you can read in a sitting.",
     sections: [
       {
-        h: "Why 22 days",
-        p: "Three weeks is long enough to feel a change, and short enough to start on a Monday. The box is the whole game: one cube out for every sugar-free day.",
+        h: "Why 28 days",
+        p: "Four weeks is long enough to feel a change, and short enough to finish. The box is the whole game: one cube out for every sugar-free day.",
       },
       {
         h: "The first three days",
-        p: "Expect a louder sweet tooth, a dull headache, and a hunt for biscuits you forgot you owned. Drink water, eat proper meals, and check in anyway.",
+        p: "Expect a louder sweet tooth, a dull headache, and a hunt for biscuits you forgot you owned. Drink water, eat proper meals, walk, and check in anyway.",
       },
       {
         h: "What counts",
-        p: "Added sugar is out. Whole fruit stays. Honey, syrups, juice and 'natural' sweeteners in packaged food count as sugar for these 22 days.",
+        p: "Processed and added sugar is out. Junk food is out. Honey, syrups, juice and 'natural' sweeteners in packaged food count as sugar for these 28 days.",
       },
       {
         h: "If you slip",
@@ -216,11 +269,11 @@ NSC.LIBRARY_PAGES = {
   },
   replays: {
     title: "Live replays",
-    intro: "Kick-off with Jodie, plus monthly Q&As for Club members.",
+    intro: "Kick-off with Jodie, Club events, plus monthly Q&As.",
     sections: [
-      { h: "Challenge kick-off", p: "22 minutes. The rules, the first shop, and how check-in works. Watch this on day one." },
+      { h: "Challenge kick-off", p: "28 minutes. The rules, the first shop, and how check-in works. Watch this on day one." },
       { h: "Day 7 Q&A", p: "Headaches, weekends, and what to do when someone brings cake to the office." },
-      { h: "Monthly Club live", p: "Open questions. Eating out, labels, and staying off sugar after day 22." },
+      { h: "Monthly Club live", p: "Open questions. Eating out, labels, events, and staying off sugar after day 28." },
     ],
   },
 };
@@ -251,7 +304,7 @@ NSC.TEN_THINGS = [
   { n: "06", title: "Sugar hides in savoury food", text: "Ketchup, sauces, dressings and shop-bought mayo can be the hard part, not the cake." },
   { n: "07", title: "Snack with a plan", text: "Energy can dip early on. Nuts, cheese, fruit and proper meals beat grazing on sweet things." },
   { n: "08", title: "Turn the pack over", text: "If it ends in -ose, or sounds like a syrup, treat it as sugar. Look at sugars per 100g." },
-  { n: "09", title: "Stay strict on purpose", text: "A little sweetness can restart the debate. For 22 days, black and white is the easier path." },
+  { n: "09", title: "Stay strict on purpose", text: "A little sweetness can restart the debate. For 28 days, black and white is the easier path." },
   { n: "10", title: "You do not owe anyone pudding", text: "People will notice. A peppermint tea and a quiet no is enough." },
 ];
 
@@ -259,28 +312,29 @@ NSC.TIMELINE = [
   { when: "Days 1–3", title: "Cravings get loud", text: "Your sweet tooth will shout. Drink water, eat proper meals, and check in anyway." },
   { when: "Days 4–7", title: "Taste starts to change", text: "Tea without sugar begins to taste like tea. Fruit starts to feel like a treat." },
   { when: "Days 8–14", title: "Energy steadies", text: "The afternoon dip gets smaller. Sleep often improves once the sugar highs and lows settle." },
-  { when: "Days 15–22", title: "The habit loosens", text: "Saying no gets quieter. The box empties one cube at a time, and you can see it." },
+  { when: "Days 15–21", title: "The habit loosens", text: "Saying no gets quieter. Walking 10k starts to feel like part of the day." },
+  { when: "Days 22–28", title: "The box empties", text: "One cube at a time, the last week is the proof. You can see how far you have come." },
 ];
 
 NSC.JOURNEY = [
-  { kicker: "Start here", title: "Thinking about quitting", text: "Read the four rules. They are free, and you can send them to whoever is doing it with you.", href: "#rules", cta: "Read the rules" },
-  { kicker: "Next step", title: "Ready to start", text: "Pick a Monday, join the challenge, and take the first cube out of the box.", href: "#prices", cta: "See the prices" },
+  { kicker: "Start here", title: "Thinking about quitting", text: "Read the six rules. They are free, and you can send them to whoever is doing it with you.", href: "#rules", cta: "Read the rules" },
+  { kicker: "Next step", title: "Ready to start", text: "Join the waiting list, then start on Monday 4 January with the rest of the group.", href: "#/waitlist", cta: "Join the waiting list" },
   { kicker: "Keep going", title: "Staying sugar-free", text: "Check in every day. If you slip, log it and carry on. Nobody goes back to day one.", href: "#/login", cta: "Open your box" },
 ];
 
 NSC.STORIES = [
-  { name: "Maya R.", text: "Tea without sugar finally tastes like tea. Small win, and I needed it on day 9." },
-  { name: "Tom H.", text: "Office biscuits on every desk. I walked past them, then told the group so I would not sneak back." },
-  { name: "Priya S.", text: "Packed lunch. No pudding. Feeling oddly proud, which I did not expect." },
+  { name: "Coming soon", text: "Jodie will add real challenge stories here. These placeholders stay until those testimonials arrive." },
+  { name: "Coming soon", text: "Member quotes from the last challenge will replace this as soon as they are sent over." },
+  { name: "Coming soon", text: "If you finished a challenge with Jodie, your words will sit on this page." },
 ];
 
 NSC.DEMO_LOGS = {
-  1: { status: "clean", Energy: "Low", Sleep: "Bad", Cravings: "Strong" },
-  2: { status: "clean", Energy: "Low", Sleep: "Okay", Cravings: "Strong" },
-  3: { status: "clean", Energy: "Okay", Sleep: "Okay", Cravings: "Some" },
-  4: { status: "clean", Energy: "Okay", Sleep: "Okay", Cravings: "Some" },
-  5: { status: "clean", Energy: "Okay", Sleep: "Okay", Cravings: "Some" },
-  6: { status: "clean", Energy: "Okay", Sleep: "Good", Cravings: "Some" },
-  7: { status: "clean", Energy: "High", Sleep: "Good", Cravings: "Some" },
-  8: { status: "clean", Energy: "High", Sleep: "Good", Cravings: "None" },
+  1: { status: "clean", Energy: "Low", Sleep: "Bad", Cravings: "Strong", steps: true },
+  2: { status: "clean", Energy: "Low", Sleep: "Okay", Cravings: "Strong", steps: true },
+  3: { status: "clean", Energy: "Okay", Sleep: "Okay", Cravings: "Some", steps: true },
+  4: { status: "clean", Energy: "Okay", Sleep: "Okay", Cravings: "Some", steps: true },
+  5: { status: "clean", Energy: "Okay", Sleep: "Okay", Cravings: "Some", steps: true },
+  6: { status: "clean", Energy: "Okay", Sleep: "Good", Cravings: "Some", steps: true },
+  7: { status: "clean", Energy: "High", Sleep: "Good", Cravings: "Some", steps: true },
+  8: { status: "clean", Energy: "High", Sleep: "Good", Cravings: "None", steps: true },
 };

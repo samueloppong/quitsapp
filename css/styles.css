@@ -158,10 +158,12 @@ p {
 .brand {
   font-family: var(--display);
   font-weight: 800;
-  font-size: 18px;
+  font-size: 16px;
   letter-spacing: -0.03em;
   color: var(--ink);
   text-decoration: none;
+  line-height: 1.15;
+  max-width: 12.5rem;
 }
 
 .nav {
@@ -835,7 +837,7 @@ p {
   border-radius: 28px;
   padding: 16px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
   box-shadow: var(--shadow);
 }
@@ -887,8 +889,19 @@ p {
   box-shadow: none;
 }
 
-.cube.day22 {
-  grid-column: span 3;
+.cube.day-last {
+  font-size: 12px;
+}
+
+button.cube {
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  padding: 0;
+}
+
+button.cube.checkable:hover {
+  transform: translateY(-2px);
 }
 
 .cube.lifting {
@@ -1200,6 +1213,45 @@ p {
   color: var(--accent);
 }
 
+.amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.was {
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.save-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--good-soft);
+  color: var(--good);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.join-price {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.join-price s {
+  color: var(--muted);
+  font-weight: 500;
+  margin-right: 6px;
+}
+
 .price ul {
   margin: 0;
   padding-left: 18px;
@@ -1250,6 +1302,188 @@ p {
   color: var(--accent);
   text-decoration: none;
   margin-left: 16px;
+}
+
+.footer-stack {
+  display: grid;
+  gap: 22px;
+}
+
+.footer-social strong {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.socials {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.social-widget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink) !important;
+  text-decoration: none;
+}
+
+.social-widget em {
+  display: block;
+  font-style: normal;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.social-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.social-tiktok { background: #111; }
+.social-instagram { background: linear-gradient(135deg, #f58529, #dd2a7b 50%, #8134af); }
+.social-youtube { background: #ff0033; }
+.social-facebook { background: #1877f2; }
+.social-tiktok::before { content: "t"; }
+.social-instagram::before { content: "ig"; font-size: 12px; }
+.social-youtube::before { content: "yt"; font-size: 12px; }
+.social-facebook::before { content: "f"; }
+
+.ebook-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.ebook-card {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.book-cover {
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  aspect-ratio: 4 / 5;
+}
+
+.book-cover img,
+.lib-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.lib-cover {
+  height: 180px;
+  border-radius: 18px;
+  margin-bottom: 14px;
+}
+
+.waitlist-band,
+.waitlist-page {
+  display: grid;
+  gap: 20px;
+}
+
+.waitlist-band {
+  grid-template-columns: 1.2fr 0.8fr;
+  padding: 28px;
+  align-items: center;
+}
+
+.progress-dock {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.progress-line {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ring-track);
+  overflow: hidden;
+}
+
+.progress-line span {
+  display: block;
+  height: 100%;
+  background: var(--accent-2);
+  border-radius: inherit;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.admin-stats article {
+  display: grid;
+  gap: 4px;
+}
+
+.admin-stats strong {
+  font-family: var(--display);
+  font-size: 28px;
+}
+
+.table-wrap {
+  overflow: auto;
+  margin-top: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.email-list {
+  margin: 0;
+  padding-left: 18px;
 }
 
 .app-shell {
@@ -1784,8 +2018,17 @@ p {
   .swap-strip,
   .food-stage,
   .know-grid,
-  .hero-stats {
+  .hero-stats,
+  .socials,
+  .ebook-grid,
+  .ebook-card,
+  .waitlist-band,
+  .admin-stats {
     grid-template-columns: 1fr;
+  }
+
+  .book-cover {
+    max-width: 280px;
   }
 
   .food-pane-good img,
@@ -1869,6 +2112,10 @@ p {
 
   body.app-mode .app-main {
     padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.app-mode .progress-dock {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
 
   .tabbar {
