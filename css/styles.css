@@ -22,8 +22,8 @@
   --good-soft: #dcfce7;
   --bad: #dc2626;
   --bad-soft: #fee2e2;
-  --font: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font: "Sora", -apple-system, BlinkMacSystemFont, sans-serif;
+  --display: "Sora", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 [data-theme="dark"] {
@@ -148,7 +148,7 @@ p {
 
 .site-header .bar,
 .app-top .bar {
-  min-height: 68px;
+  min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -156,6 +156,9 @@ p {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--display);
   font-weight: 800;
   font-size: 16px;
@@ -163,7 +166,18 @@ p {
   color: var(--ink);
   text-decoration: none;
   line-height: 1.15;
-  max-width: 12.5rem;
+  max-width: 16rem;
+}
+
+.brand img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: none;
+}
+
+.brand span {
+  min-width: 0;
 }
 
 .nav {
@@ -659,14 +673,104 @@ p {
   margin: 6px 0;
 }
 
-.timeline-item p,
-.story-card p {
+.timeline-item p {
   color: var(--muted);
 }
 
-.story-card strong {
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 32px;
+  align-items: stretch;
+}
+
+.story-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 28px 26px 22px;
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 70%, var(--surface-solid)), var(--surface-solid));
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.story-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.story-mark {
+  font-family: var(--display);
+  font-size: 72px;
+  line-height: 0.7;
+  color: var(--accent);
+  opacity: 0.55;
+  margin: 8px 0 10px;
+}
+
+.story-card blockquote {
+  margin: 0;
+  flex: 1;
+}
+
+.story-lead {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.story-card blockquote p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.story-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.story-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--btn-text);
+  font-family: var(--display);
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.story-who strong {
   display: block;
-  margin-top: 16px;
+  font-size: 15px;
+}
+
+.story-who span:last-child {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .know-grid {
@@ -1108,10 +1212,21 @@ button.cube.checkable:hover {
   margin-bottom: 8px;
 }
 
-.book-row,
-.about {
+.book-row {
   grid-template-columns: 280px 1fr;
   align-items: center;
+}
+
+.about {
+  grid-template-columns: minmax(240px, 340px) 1fr;
+  align-items: center;
+}
+
+.about-copy p {
+  margin-top: 16px;
+  font-size: 20px;
+  max-width: 28em;
+  color: var(--muted);
 }
 
 .book {
@@ -1262,13 +1377,9 @@ button.cube.checkable:hover {
   color: var(--muted);
 }
 
-.about {
-  grid-template-columns: 0.9fr 1.1fr;
-}
-
 .portrait {
   margin: 0;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 3 / 4;
   border-radius: 28px;
   background: var(--accent-soft);
   overflow: hidden;
@@ -1281,7 +1392,7 @@ button.cube.checkable:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 72%;
 }
 
 .site-footer {
@@ -2023,8 +2134,13 @@ td {
   .ebook-grid,
   .ebook-card,
   .waitlist-band,
-  .admin-stats {
+  .admin-stats,
+  .story-grid {
     grid-template-columns: 1fr;
+  }
+
+  .portrait {
+    max-width: 360px;
   }
 
   .book-cover {

@@ -285,9 +285,16 @@
     return icons[name] || "";
   }
 
+  function brand(href = "#/") {
+    return `<a class="brand" href="${href}">
+      <img src="assets/logo.png?v=41" alt="" />
+      <span>${SITE}</span>
+    </a>`;
+  }
+
   function portrait() {
     return `<figure class="portrait">
-      <img src="assets/jodie.jpg" alt="Jodie Ofori, founder of Jodie's No Sugar Challenge" />
+      <img src="assets/jodie.jpg?v=38" alt="Jodie Ofori, founder of Jodie's No Sugar Challenge" />
     </figure>`;
   }
 
@@ -436,7 +443,7 @@
     return `<a class="skip" href="#rules">Skip to rules</a>
       <header class="site-header">
         <div class="wrap bar">
-          <a class="brand" href="#/">${SITE}</a>
+          ${brand("#/")}
           <nav class="nav desktop-only">
             <a href="#rules">Rules</a>
             <a href="#food">Food</a>
@@ -713,24 +720,35 @@
         <div class="wrap">
           <div class="kicker">From the last challenge</div>
           <h2>People doing it too</h2>
-          <p class="section-lede">Real testimonials will go here as soon as Jodie sends them.</p>
-          <div class="cards-3">
+          <p class="section-lede">Words from people who finished the last challenge.</p>
+          <div class="story-grid">
             ${NSC.STORIES.map(
-              (story) => `<article class="card story-card reveal">
-                <p>${story.text}</p>
-                <strong>${story.name}</strong>
+              (story) => `<article class="story-card reveal">
+                <div class="story-mark" aria-hidden="true">“</div>
+                <blockquote>
+                  <p class="story-lead">${story.lead}</p>
+                  <p>${story.text}</p>
+                </blockquote>
+                <footer class="story-who">
+                  <span class="story-avatar" aria-hidden="true">${story.initials}</span>
+                  <div>
+                    <strong>${story.name}</strong>
+                    <span>Last challenge</span>
+                  </div>
+                </footer>
               </article>`
             ).join("")}
           </div>
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="jodie">
         <div class="wrap about">
           ${portrait()}
-          <div>
+          <div class="about-copy">
+            <div class="kicker">The founder</div>
             <h2>Hi, I'm Jodie</h2>
-            <p style="margin-top:16px;font-size:20px;max-width:28em">Why I started: I wanted a simple 28-day reset with clear rules, proper food, and people doing it at the same time. Jodie will send the full message, and another photo, to replace this placeholder.</p>
+            <p>Why I started: I wanted a simple 28-day reset with clear rules, proper food, and people doing it at the same time.</p>
           </div>
         </div>
       </section>
@@ -746,7 +764,7 @@
     app.innerHTML = `
       <div class="auth-shell">
         <form class="auth-card glass" data-form="${joining ? "join" : "login"}">
-          <a class="brand" href="#/">${SITE}</a>
+          ${brand("#/")}
           <h1>${joining ? "Join the challenge" : "Welcome back"}</h1>
           <p class="muted">${joining ? `${DAYS} days. Check in once a day. If you slip, you're still in.` : "Log in to open your box, the community and the library."}</p>
           ${joining ? `<p class="join-price">${chosen.was ? `<s>${chosen.was}</s> ` : ""}${chosen.label}${plan === "club" ? " a month" : ""} · ${chosen.name}</p>` : ""}
@@ -771,7 +789,7 @@
     app.innerHTML = `
       <div class="app-shell">
         <aside class="sidebar">
-          <a class="brand" href="#/app/today">${SITE}</a>
+          ${brand("#/app/today")}
           <nav class="side-nav">
             ${tabs
               .map(
@@ -789,7 +807,7 @@
         <div class="app-frame">
           <header class="app-top">
             <div class="wrap bar">
-              <a class="brand" href="#/app/today">${SITE}</a>
+              ${brand("#/app/today")}
               <div style="display:flex;gap:8px;align-items:center">
                 ${themeButton()}
                 <button class="btn btn-ghost" data-action="logout" style="min-height:40px;padding:8px 14px">Log out</button>
@@ -1111,7 +1129,7 @@
         ${publicHeader()}
         <div class="auth-shell">
           <form class="auth-card glass" data-form="admin">
-            <a class="brand" href="#/">${SITE}</a>
+            ${brand("#/")}
             <h1>Admin</h1>
             <p class="muted">Signups, emails, payments and the total amount collected.</p>
             <div class="stack">

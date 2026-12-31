@@ -323,9 +323,24 @@ NSC.JOURNEY = [
 ];
 
 NSC.STORIES = [
-  { name: "Coming soon", text: "Jodie will add real challenge stories here. These placeholders stay until those testimonials arrive." },
-  { name: "Coming soon", text: "Member quotes from the last challenge will replace this as soon as they are sent over." },
-  { name: "Coming soon", text: "If you finished a challenge with Jodie, your words will sit on this page." },
+  {
+    name: "Muna",
+    initials: "M",
+    lead: "Honestly… harder than I expected, but also really eye-opening.",
+    text: "I learned I was stronger than my cravings and it was actually a good reset. Physically I feel less bloated and more in control, and emotionally I felt proud showing up for myself. My biggest win was shifting from 'I can't' to building real discipline.",
+  },
+  {
+    name: "Bridget",
+    initials: "B",
+    lead: "It was challenging because I'm a sucker for sweets, but pushing through made it so worth it.",
+    text: "I went from 68.25 kg to 64.15 kg, felt more alert, and even had fewer acne breakouts during my cycle. The biggest win was no longer eating absentmindedly.",
+  },
+  {
+    name: "Ayo",
+    initials: "A",
+    lead: "It was challenging but I enjoyed it—truly a game changer.",
+    text: "This is my second time doing the No Sugar Challenge and I'd recommend it to anyone. I noticed changes in my face, felt stronger, and felt so good being in control of what I eat.",
+  },
 ];
 
 NSC.DEMO_LOGS = {
